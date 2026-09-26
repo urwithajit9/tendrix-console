@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.vite/
+coverage/
+wasm/target/
+wasm/pkg/
+.env
+.env.local
