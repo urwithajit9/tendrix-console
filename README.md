@@ -7,7 +7,22 @@ the main repository: [https://github.com/urwithajit9/tendrix](https://github.com
 
 ## Status
 
-Not started. Phase 4 — `docs/plan/phase-4-apps.md` **P4-T10** (and the WASM half of P4-T01).
+Phase 4 — `docs/plan/phase-4-apps.md` **P4-T10**: sign-in, site overview
+(APP-040), history explorer with CSV export (APP-042), and inviting members
+and time-limited guests (APP-044). Not yet: listing and removing members
+(Canopy has no endpoint for either), zone editor (APP-041), profile editor
+(APP-043), and the WASM half of P4-T01.
+
+```
+npm install
+npm test                    # Vitest + React Testing Library
+npx playwright install chromium && npm run test:e2e
+npm run dev                 # proxies /v1 to Canopy on localhost:8080
+npm run openapi             # regenerate openapi/canopy.json and src/api/schema.d.ts from ../tendrix
+```
+
+Tokens are kept in memory only (never web storage or cookies), so reloading
+the page signs you out.
 
 ## Layout (planned)
 

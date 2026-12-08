@@ -1,0 +1,308 @@
+// APP-040 (site overview), APP-042 (history explorer + CSV), and sign-in.
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import type { Api } from "./api/client";
+import { ApiError } from "./api/client";
+import type { Site } from "./api/types";
+import { History } from "./pages/History";
+import { Login } from "./pages/Login";
+import { Members } from "./pages/Members";
+import { SiteOverview } from "./pages/SiteOverview";
+import { Sites } from "./pages/Sites";
+
+function fakeApi(over: Partial<Api> = {}): Api {
+  return {
+    signedIn: () => true,
+    login: vi.fn(async () => {}),
+    logout: vi.fn(async () => {}),
+    sites: vi.fn(async () => []),
+    site: vi.fn(async () => site()),
+    readings: vi.fn(async () => []),
+    events: vi.fn(async () => []),
+    invite: vi.fn(async () => {}),
+    ...over,
+  };
+}
+
+function wrap(ui: ReactNode) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={qc}>{ui}</QueryClientProvider>);
+}
+
+const NOW = 1_800_000_000;
+
+function site(over: Partial<Site> = {}): Site {
+  return {
+    id: "s1",
+    name: "India office",
+    lat: 0,
+    lon: 0,
+    utc_offset_s: 19800,
+    hold_until: null,
+    away: false,
+    zones: [
+      {
+        id: 1,
+        name: "Dry",
+        profile_key: "succulent",
+        valve: 1,
+        mode: "ask",
+        outdoor: false,
+        windows: [],
+        pulse_s: 30,
+        soak_s: 600,
+        max_daily_s: 120,
+        stale_after_s: 3600,
+        rain_skip_mm: 0,
+        heat_boost_at_c: 35,
+        heat_boost_pct: 0,
+        fallback: false,
+        state: {
+          moisture_pct: 18.5,
+          moisture_at: NOW,
+          moisture_stale: false,
+          watering_now: false,
+          in_cycle: false,
+          approved: false,
+          watered_today_s: 40,
+          last_watering_end: null,
+        },
+      },
+      {
+        id: 2,
+        name: "Moderate",
+        profile_key: "tropical",
+        valve: 2,
+        mode: "auto",
+        outdoor: false,
+        windows: [],
+        pulse_s: 30,
+        soak_s: 600,
+        max_daily_s: 300,
+        stale_after_s: 3600,
+        rain_skip_mm: 0,
+        heat_boost_at_c: 35,
+        heat_boost_pct: 0,
+        fallback: false,
+        state: {
+          moisture_pct: 40,
+          moisture_at: NOW - 99999,
+          moisture_stale: true,
+          watering_now: true,
+          in_cycle: true,
+          approved: false,
+          watered_today_s: 0,
+          last_watering_end: null,
+        },
+      },
+    ],
+    devices: [
+      { id: "stem-1", name: "Stem", kind: "stem", fw_version: "0.1.0", last_seen: NOW, online: true },
+      { id: "root-1", name: "Probes", kind: "root", fw_version: "0.1.0", last_seen: null, online: false },
+    ],
+    safety: {
+      locked_out: null,
+      supply_on: false,
+      open_valves: [],
+      wet_sensors: [],
+      faulted_valves: [],
+      at: NOW,
+    },
+    ...over,
+  };
+}
+
+describe("sign in", () => {
+  it("signs in with email and password", async () => {
+    const api = fakeApi();
+    const onSignedIn = vi.fn();
+    wrap(<Login api={api} onSignedIn={onSignedIn} />);
+    await userEvent.type(screen.getByLabelText("Email"), "a@b.c");
+    await userEvent.type(screen.getByLabelText("Password"), "pw");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(api.login).toHaveBeenCalledWith("a@b.c", "pw");
+    expect(onSignedIn).toHaveBeenCalled();
+  });
+
+  it("shows why a sign-in failed", async () => {
+    const api = fakeApi({
+      login: vi.fn(async () => {
+        throw new ApiError(401, "Those credentials are not valid");
+      }),
+    });
+    wrap(<Login api={api} onSignedIn={vi.fn()} />);
+    await userEvent.type(screen.getByLabelText("Email"), "a@b.c");
+    await userEvent.type(screen.getByLabelText("Password"), "pw");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Those credentials are not valid");
+  });
+});
+
+describe("APP-040 site overview", () => {
+  it("lists the account's sites and opens one", async () => {
+    const onOpen = vi.fn();
+    const api = fakeApi({ sites: vi.fn(async () => [site(), site({ id: "s2", name: "Korea" })]) });
+    wrap(<Sites api={api} onOpen={onOpen} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Korea" }));
+    expect(onOpen).toHaveBeenCalledWith("s2");
+  });
+
+  it("says so when there are no sites", async () => {
+    wrap(<Sites api={fakeApi()} onOpen={vi.fn()} />);
+    expect(await screen.findByText("No sites yet.")).toBeInTheDocument();
+  });
+
+  it("shows every zone with mode, moisture, and staleness in words", async () => {
+    wrap(<SiteOverview api={fakeApi()} siteId="s1" />);
+    const zones = await screen.findByRole("table", { name: "Zones" });
+    const dry = within(zones).getByRole("row", { name: /Dry/ });
+    expect(dry).toHaveTextContent("ask");
+    expect(dry).toHaveTextContent("18.5 %");
+    const moderate = within(zones).getByRole("row", { name: /Moderate/ });
+    expect(moderate).toHaveTextContent("stale");
+    expect(moderate).toHaveTextContent("watering");
+  });
+
+  it("shows every device as online or offline in words (APP-024)", async () => {
+    wrap(<SiteOverview api={fakeApi()} siteId="s1" />);
+    const devices = await screen.findByRole("table", { name: "Devices" });
+    expect(within(devices).getByRole("row", { name: /Stem/ })).toHaveTextContent("online");
+    expect(within(devices).getByRole("row", { name: /Probes/ })).toHaveTextContent("offline");
+  });
+
+  it("shows a safety lockout and its cause", async () => {
+    const api = fakeApi({
+      site: vi.fn(async () =>
+        site({
+          safety: {
+            locked_out: { kind: "leak", sensor: 4 },
+            supply_on: false,
+            open_valves: [],
+            wet_sensors: [4],
+            faulted_valves: [],
+            at: NOW,
+          },
+        }),
+      ),
+    });
+    wrap(<SiteOverview api={api} siteId="s1" />);
+    expect(await screen.findByRole("status")).toHaveTextContent(/locked out.*leak.*sensor 4/i);
+  });
+
+  it("shows safety as unknown, never as safe, when Heartwood has not been heard from", async () => {
+    const api = fakeApi({ site: vi.fn(async () => site({ safety: { ...site().safety, at: null } })) });
+    wrap(<SiteOverview api={api} siteId="s1" />);
+    const status = await screen.findByRole("status");
+    expect(status).toHaveTextContent(/unknown/i);
+    expect(status).not.toHaveTextContent(/watering permitted/i);
+  });
+
+  it("shows a hold", async () => {
+    const api = fakeApi({ site: vi.fn(async () => site({ hold_until: 0 })) });
+    wrap(<SiteOverview api={api} siteId="s1" />);
+    expect(await screen.findByText(/on hold until resumed/i)).toBeInTheDocument();
+  });
+});
+
+describe("APP-042 history explorer", () => {
+  it("loads readings for a sensor and kind and exports them as CSV", async () => {
+    const readings = vi.fn(async () => [{ at: 0, value: 31.5, min: null, max: null, count: 1 }]);
+    const save = vi.fn();
+    wrap(<History api={fakeApi({ readings })} siteId="s1" save={save} now={() => 86_400} />);
+
+    await userEvent.clear(screen.getByLabelText("Sensor"));
+    await userEvent.type(screen.getByLabelText("Sensor"), "3");
+    await userEvent.selectOptions(screen.getByLabelText("Kind"), "soil_temp");
+    await userEvent.selectOptions(screen.getByLabelText("Resolution"), "hour");
+    await userEvent.click(screen.getByRole("button", { name: "Load readings" }));
+
+    expect(readings).toHaveBeenCalledWith("s1", { sensor: 3, kind: 2, from: 0, to: 86_400, res: "hour" });
+    expect(await screen.findByRole("cell", { name: "31.5" })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Export readings CSV" }));
+    expect(save).toHaveBeenCalledWith(
+      "readings-s1-sensor3-soil_temp.csv",
+      "time,value,min,max,count\r\n1970-01-01T00:00:00.000Z,31.5,,,1\r\n",
+    );
+  });
+
+  it("loads events and exports them as CSV", async () => {
+    const events = vi.fn(async () => [
+      { id: 0, at: 60, source: "canopy", kind: "watering", body_b64: btoa("{}") },
+    ]);
+    const save = vi.fn();
+    wrap(<History api={fakeApi({ events })} siteId="s1" save={save} now={() => 86_400} />);
+
+    await userEvent.type(screen.getByLabelText("Event kind"), "watering");
+    await userEvent.click(screen.getByRole("button", { name: "Load events" }));
+    expect(events).toHaveBeenCalledWith("s1", { from: 0, to: 86_400, kind: "watering" });
+    expect(await screen.findByRole("cell", { name: "watering" })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Export events CSV" }));
+    expect(save).toHaveBeenCalledWith(
+      "events-s1.csv",
+      "time,source,kind,body\r\n1970-01-01T00:01:00.000Z,canopy,watering,{}\r\n",
+    );
+  });
+
+  it("shows the API's reason when a query is refused", async () => {
+    const readings = vi.fn(async () => {
+      throw new ApiError(400, "Bad request", "`from` is not before `to`");
+    });
+    wrap(<History api={fakeApi({ readings })} siteId="s1" save={vi.fn()} now={() => 86_400} />);
+    await userEvent.click(screen.getByRole("button", { name: "Load readings" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("`from` is not before `to`");
+  });
+});
+
+describe("APP-044 members", () => {
+  const endOfDay = (d: string) => new Date(`${d}T23:59:59`).getTime() / 1000;
+
+  it("invites a member by email and says only what Canopy can know (CLD-015)", async () => {
+    const invite = vi.fn(async () => {});
+    wrap(<Members api={fakeApi({ invite })} siteId="s1" now={() => NOW} />);
+    await userEvent.type(screen.getByLabelText("Email"), "m@x.y");
+    await userEvent.click(screen.getByRole("button", { name: "Invite" }));
+    expect(invite).toHaveBeenCalledWith("s1", { email: "m@x.y", role: "member" });
+    // Canopy answers the same whether or not the address has an account.
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "If m@x.y has a Tendrix account, it now has member access",
+    );
+  });
+
+  it("gives a guest access that ends at the end of the chosen day", async () => {
+    const invite = vi.fn(async () => {});
+    wrap(<Members api={fakeApi({ invite })} siteId="s1" now={() => NOW} />);
+    await userEvent.type(screen.getByLabelText("Email"), "g@x.y");
+    await userEvent.selectOptions(screen.getByLabelText("Role"), "guest");
+    await userEvent.type(screen.getByLabelText("Access ends"), "2030-01-31");
+    await userEvent.click(screen.getByRole("button", { name: "Invite" }));
+    expect(invite).toHaveBeenCalledWith("s1", {
+      email: "g@x.y",
+      role: "guest",
+      expires_at: endOfDay("2030-01-31"),
+    });
+  });
+
+  it("refuses an end date that has already passed, without asking Canopy", async () => {
+    const invite = vi.fn(async () => {});
+    wrap(<Members api={fakeApi({ invite })} siteId="s1" now={() => NOW} />);
+    await userEvent.type(screen.getByLabelText("Email"), "g@x.y");
+    await userEvent.type(screen.getByLabelText("Access ends"), "2020-01-01");
+    await userEvent.click(screen.getByRole("button", { name: "Invite" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("already passed");
+    expect(invite).not.toHaveBeenCalled();
+  });
+
+  it("explains a refusal from a non-owner", async () => {
+    const invite = vi.fn(async () => {
+      throw new ApiError(403, "Forbidden");
+    });
+    wrap(<Members api={fakeApi({ invite })} siteId="s1" now={() => NOW} />);
+    await userEvent.type(screen.getByLabelText("Email"), "m@x.y");
+    await userEvent.click(screen.getByRole("button", { name: "Invite" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Only the site's owner can invite");
+  });
+});
