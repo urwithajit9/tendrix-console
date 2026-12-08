@@ -6,3 +6,6 @@ wasm/target/
 wasm/pkg/
 .env
 .env.local
+test-results/
+playwright-report/
+*.tsbuildinfo

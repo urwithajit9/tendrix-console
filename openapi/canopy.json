@@ -1,0 +1,1074 @@
+{
+  "components": {
+    "schemas": {
+      "AlarmView": {
+        "description": "An alarm, tagged by kind so a client can switch on it without parsing a\nstring it made up.",
+        "oneOf": [
+          {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "leak"
+                ],
+                "type": "string"
+              },
+              "sensor": {
+                "format": "int32",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "sensor",
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "unexpected_flow"
+                ],
+                "type": "string"
+              },
+              "lpm": {
+                "format": "float",
+                "type": "number"
+              }
+            },
+            "required": [
+              "lpm",
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "no_flow"
+                ],
+                "type": "string"
+              },
+              "valve": {
+                "format": "int32",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "valve",
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "tank_low"
+                ],
+                "type": "string"
+              },
+              "pct": {
+                "format": "float",
+                "type": "number"
+              }
+            },
+            "required": [
+              "pct",
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "engine_silent"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "frost"
+                ],
+                "type": "string"
+              },
+              "temp_c": {
+                "format": "float",
+                "type": "number"
+              }
+            },
+            "required": [
+              "temp_c",
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "stem_unreachable"
+                ],
+                "type": "string"
+              },
+              "valve": {
+                "format": "int32",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "valve",
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "guard_offline"
+                ],
+                "type": "string"
+              },
+              "sensor": {
+                "format": "int32",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "sensor",
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "state_lost"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "CommandAccepted": {
+        "description": "CLD-031: a command is a request, not a result. Heartwood decides, and what\nit decided arrives as an `Action` — so the response carries an id to look\nthe outcome up with rather than pretending the valve is open.",
+        "properties": {
+          "at": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "command_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "command_id",
+          "at"
+        ],
+        "type": "object"
+      },
+      "CommandResult": {
+        "properties": {
+          "at": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "command_id": {
+            "type": "string"
+          },
+          "detail": {
+            "description": "Why it was refused, when it was.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CommandStatus"
+          }
+        },
+        "required": [
+          "command_id",
+          "at",
+          "kind",
+          "status"
+        ],
+        "type": "object"
+      },
+      "CommandStatus": {
+        "description": "What a command turned into.",
+        "enum": [
+          "pending",
+          "done",
+          "rejected"
+        ],
+        "type": "string"
+      },
+      "Device": {
+        "description": "A Stem or a battery node, from its retained `dev/{id}/info`.",
+        "properties": {
+          "battery_mv": {
+            "format": "int32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "fw_version": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "last_seen": {
+            "format": "int64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "online": {
+            "description": "Derived, not reported: a device is online if it was seen inside\n[`DEVICE_OFFLINE_S`].",
+            "type": "boolean"
+          },
+          "rssi_dbm": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "fw_version",
+          "online"
+        ],
+        "type": "object"
+      },
+      "Event": {
+        "description": "A stored event. `body` is the encoded Genome message, base64url'd — the\napp decodes the kinds it understands and ignores the rest, which is what\nlets an old app keep working against a newer hub.",
+        "properties": {
+          "at": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "body_b64": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "source",
+          "kind",
+          "body_b64"
+        ],
+        "type": "object"
+      },
+      "HoldRequest": {
+        "properties": {
+          "until": {
+            "description": "When the hold lifts. Absent means \"until a person resumes\".",
+            "format": "int64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "ModeRequest": {
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/ZoneMode"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "type": "object"
+      },
+      "Point": {
+        "description": "One point of history (HUB-042).",
+        "properties": {
+          "at": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "count": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "max": {
+            "format": "float",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "min": {
+            "description": "Present at hourly resolution only.",
+            "format": "float",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "value": {
+            "description": "The reading, or the hourly mean.",
+            "format": "float",
+            "type": "number"
+          }
+        },
+        "required": [
+          "at",
+          "value",
+          "count"
+        ],
+        "type": "object"
+      },
+      "Profile": {
+        "description": "A plant profile from the Almanac (PRD-016).",
+        "properties": {
+          "humidity_max": {
+            "format": "float",
+            "type": "number"
+          },
+          "humidity_min": {
+            "format": "float",
+            "type": "number"
+          },
+          "key": {
+            "type": "string"
+          },
+          "moisture_high": {
+            "format": "float",
+            "type": "number"
+          },
+          "moisture_low": {
+            "format": "float",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "temp_max_c": {
+            "format": "float",
+            "type": "number"
+          },
+          "temp_min_c": {
+            "format": "float",
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "moisture_low",
+          "moisture_high",
+          "temp_min_c",
+          "temp_max_c",
+          "humidity_min",
+          "humidity_max"
+        ],
+        "type": "object"
+      },
+      "ResetRequest": {
+        "description": "SAF-021: a lockout clears only when a person has been to look.",
+        "properties": {
+          "checklist_confirmed": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "Safety": {
+        "description": "The hub's safety posture, from Heartwood's retained `hub/safety/state`.\n\nThis is what the app's lockout screen reads (APP-009), so `locked_out` being\nwrong is the difference between a person being told to go and look at their\ngarden and not being told.",
+        "properties": {
+          "at": {
+            "description": "When Heartwood last published. `null` means hub-api has not heard from\nit at all — shown as \"unknown\", never as \"safe\".",
+            "format": "int64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "faulted_valves": {
+            "items": {
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "locked_out": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AlarmView",
+                "description": "The alarm holding the lockout, or `null` if watering is permitted."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "open_valves": {
+            "items": {
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "supply_on": {
+            "type": "boolean"
+          },
+          "wet_sensors": {
+            "items": {
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "supply_on",
+          "open_valves",
+          "wet_sensors",
+          "faulted_valves"
+        ],
+        "type": "object"
+      },
+      "Site": {
+        "description": "A site, with everything a client needs to draw its main screen in one\nrequest — the app opens on this, and a round trip per zone over a home\nnetwork is what makes an app feel slow.",
+        "properties": {
+          "away": {
+            "type": "boolean"
+          },
+          "devices": {
+            "items": {
+              "$ref": "#/components/schemas/Device"
+            },
+            "type": "array"
+          },
+          "hold_until": {
+            "description": "`null` when the site is not on hold; otherwise when the hold ends, or\n`0` for \"until a person resumes\" (PRD-012).",
+            "format": "int64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "lat": {
+            "format": "double",
+            "type": "number"
+          },
+          "lon": {
+            "format": "double",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "safety": {
+            "$ref": "#/components/schemas/Safety"
+          },
+          "utc_offset_s": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "zones": {
+            "items": {
+              "$ref": "#/components/schemas/Zone"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "lat",
+          "lon",
+          "utc_offset_s",
+          "away",
+          "zones",
+          "devices",
+          "safety"
+        ],
+        "type": "object"
+      },
+      "WaterRequest": {
+        "properties": {
+          "duration_s": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "duration_s"
+        ],
+        "type": "object"
+      },
+      "Window": {
+        "properties": {
+          "end_hour": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "start_hour": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start_hour",
+          "end_hour"
+        ],
+        "type": "object"
+      },
+      "Zone": {
+        "description": "One zone: its configuration and what it is doing now.",
+        "properties": {
+          "fallback": {
+            "type": "boolean"
+          },
+          "heat_boost_at_c": {
+            "format": "float",
+            "type": "number"
+          },
+          "heat_boost_pct": {
+            "format": "float",
+            "type": "number"
+          },
+          "id": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "max_daily_s": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ZoneMode"
+          },
+          "name": {
+            "type": "string"
+          },
+          "outdoor": {
+            "type": "boolean"
+          },
+          "profile_key": {
+            "type": "string"
+          },
+          "pulse_s": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rain_skip_mm": {
+            "format": "float",
+            "type": "number"
+          },
+          "soak_s": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "stale_after_s": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ZoneStateView"
+          },
+          "valve": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/Window"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "profile_key",
+          "valve",
+          "mode",
+          "outdoor",
+          "windows",
+          "pulse_s",
+          "soak_s",
+          "max_daily_s",
+          "stale_after_s",
+          "rain_skip_mm",
+          "heat_boost_at_c",
+          "heat_boost_pct",
+          "fallback",
+          "state"
+        ],
+        "type": "object"
+      },
+      "ZoneMode": {
+        "description": "Watch / Ask / Auto, lowercase on the wire.",
+        "enum": [
+          "watch",
+          "ask",
+          "auto"
+        ],
+        "type": "string"
+      },
+      "ZoneStateView": {
+        "properties": {
+          "approved": {
+            "description": "Ask mode: a person has approved the current proposal (HUB-026).",
+            "type": "boolean"
+          },
+          "in_cycle": {
+            "type": "boolean"
+          },
+          "last_watering_end": {
+            "format": "int64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "moisture_at": {
+            "format": "int64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "moisture_pct": {
+            "description": "Volumetric water content, or `null` if this zone has never reported.",
+            "format": "float",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "moisture_stale": {
+            "description": "The last reading is older than the zone's `stale_after_s`, so the app\ngreys it out rather than showing a day-old number as current (DEC-011).",
+            "type": "boolean"
+          },
+          "watered_today_s": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "watering_now": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "moisture_stale",
+          "watering_now",
+          "in_cycle",
+          "approved",
+          "watered_today_s"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Spec 07 §7.4. The hub serves the same shapes (HUB-063).",
+    "title": "Tendrix Canopy",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/almanac": {
+      "get": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "GET /v1/almanac",
+        "x-tendrix-role": "any"
+      }
+    },
+    "/v1/auth/login": {
+      "post": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "POST /v1/auth/login",
+        "x-tendrix-role": "—"
+      }
+    },
+    "/v1/auth/logout": {
+      "post": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "POST /v1/auth/logout",
+        "x-tendrix-role": "—"
+      }
+    },
+    "/v1/auth/password-reset": {
+      "post": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "POST /v1/auth/password-reset",
+        "x-tendrix-role": "—"
+      }
+    },
+    "/v1/auth/password-reset/confirm": {
+      "post": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "POST /v1/auth/password-reset/confirm",
+        "x-tendrix-role": "—"
+      }
+    },
+    "/v1/auth/refresh": {
+      "post": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "POST /v1/auth/refresh",
+        "x-tendrix-role": "—"
+      }
+    },
+    "/v1/auth/register": {
+      "post": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "POST /v1/auth/register",
+        "x-tendrix-role": "—"
+      }
+    },
+    "/v1/auth/verify": {
+      "get": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "GET /v1/auth/verify",
+        "x-tendrix-role": "—"
+      },
+      "post": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "POST /v1/auth/verify",
+        "x-tendrix-role": "—"
+      }
+    },
+    "/v1/commands/{id}": {
+      "get": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "GET /v1/commands/{id}",
+        "x-tendrix-role": "issuer"
+      }
+    },
+    "/v1/devices/enroll": {
+      "post": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "POST /v1/devices/enroll",
+        "x-tendrix-role": "device"
+      }
+    },
+    "/v1/openapi.json": {
+      "get": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "GET /v1/openapi.json",
+        "x-tendrix-role": "—"
+      }
+    },
+    "/v1/sites": {
+      "get": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "GET /v1/sites",
+        "x-tendrix-role": "any"
+      },
+      "post": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "POST /v1/sites",
+        "x-tendrix-role": "any"
+      }
+    },
+    "/v1/sites/{id}": {
+      "get": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "GET /v1/sites/{id}",
+        "x-tendrix-role": "member+"
+      }
+    },
+    "/v1/sites/{id}/claim-tokens": {
+      "post": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "POST /v1/sites/{id}/claim-tokens",
+        "x-tendrix-role": "owner"
+      }
+    },
+    "/v1/sites/{id}/events": {
+      "get": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "GET /v1/sites/{id}/events",
+        "x-tendrix-role": "guest+"
+      }
+    },
+    "/v1/sites/{id}/hold": {
+      "delete": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "DELETE /v1/sites/{id}/hold",
+        "x-tendrix-role": "guest+"
+      },
+      "post": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "POST /v1/sites/{id}/hold",
+        "x-tendrix-role": "guest+"
+      }
+    },
+    "/v1/sites/{id}/members": {
+      "post": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "POST /v1/sites/{id}/members",
+        "x-tendrix-role": "owner"
+      }
+    },
+    "/v1/sites/{id}/profiles": {
+      "post": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "POST /v1/sites/{id}/profiles",
+        "x-tendrix-role": "owner"
+      }
+    },
+    "/v1/sites/{id}/readings": {
+      "get": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "GET /v1/sites/{id}/readings",
+        "x-tendrix-role": "guest+"
+      }
+    },
+    "/v1/sites/{id}/safety/reset": {
+      "post": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "POST /v1/sites/{id}/safety/reset",
+        "x-tendrix-role": "member+"
+      }
+    },
+    "/v1/sites/{id}/zones": {
+      "get": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "GET /v1/sites/{id}/zones",
+        "x-tendrix-role": "guest+"
+      },
+      "post": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "POST /v1/sites/{id}/zones",
+        "x-tendrix-role": "owner"
+      }
+    },
+    "/v1/sites/{id}/zones/{zid}": {
+      "delete": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "DELETE /v1/sites/{id}/zones/{zid}",
+        "x-tendrix-role": "owner"
+      },
+      "patch": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "PATCH /v1/sites/{id}/zones/{zid}",
+        "x-tendrix-role": "owner"
+      }
+    },
+    "/v1/sites/{id}/zones/{zid}/approve": {
+      "post": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "POST /v1/sites/{id}/zones/{zid}/approve",
+        "x-tendrix-role": "guest+"
+      }
+    },
+    "/v1/sites/{id}/zones/{zid}/mode": {
+      "put": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "PUT /v1/sites/{id}/zones/{zid}/mode",
+        "x-tendrix-role": "member+"
+      }
+    },
+    "/v1/sites/{id}/zones/{zid}/water": {
+      "post": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "POST /v1/sites/{id}/zones/{zid}/water",
+        "x-tendrix-role": "guest+"
+      }
+    }
+  }
+}
