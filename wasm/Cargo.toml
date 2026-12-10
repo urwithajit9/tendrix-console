@@ -1,0 +1,32 @@
+[package]
+name = "seed-wasm"
+description = "Seed for the Tendrix Console: zone validation, rule preview and Genome decoding (spec 08 §8.2)."
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.90"
+license = "Proprietary"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Shared crates by tag only (DEC-021); never copied here.
+tendrix-seed = { git = "https://github.com/urwithajit9/tendrix", tag = "core-v0.1.0", features = ["serde"] }
+tendrix-cambium = { git = "https://github.com/urwithajit9/tendrix", tag = "core-v0.1.0" }
+tendrix-genome = { git = "https://github.com/urwithajit9/tendrix", tag = "core-v0.1.0" }
+# The version tendrix-genome generates its types with.
+prost = "0.13"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+wasm-bindgen = "0.2"
+
+[lints.rust]
+missing_debug_implementations = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+indexing_slicing = "warn"

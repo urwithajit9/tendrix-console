@@ -1,0 +1,815 @@
+{
+ "_comment": "Shared by tendrix-app/rust and tendrix-console/wasm: both must give these exact results (P4-T01). Keep the two copies identical. T0 = 1800000000 is 08:00 UTC.",
+ "validate_zones": [
+  {
+   "name": "a default basil zone is valid",
+   "request": {
+    "zones": [
+     {
+      "id": 1,
+      "name": "Basil",
+      "profile_key": "basil",
+      "valve": 1,
+      "mode": "Auto",
+      "outdoor": false,
+      "windows": [],
+      "pulse_s": 240,
+      "soak_s": 1800,
+      "max_daily_s": 1800,
+      "stale_after_s": 7200,
+      "rain_skip_mm": 4.0,
+      "heat_boost_at_c": 30.0,
+      "heat_boost_pct": 5.0,
+      "fallback": true
+     }
+    ]
+   },
+   "expect": {
+    "ok": null
+   }
+  },
+  {
+   "name": "an unknown plant profile is refused",
+   "request": {
+    "zones": [
+     {
+      "id": 1,
+      "name": "Basil",
+      "profile_key": "cactus",
+      "valve": 1,
+      "mode": "Auto",
+      "outdoor": false,
+      "windows": [],
+      "pulse_s": 240,
+      "soak_s": 1800,
+      "max_daily_s": 1800,
+      "stale_after_s": 7200,
+      "rain_skip_mm": 4.0,
+      "heat_boost_at_c": 30.0,
+      "heat_boost_pct": 5.0,
+      "fallback": true
+     }
+    ]
+   },
+   "expect": {
+    "err": "zone-1: unknown plant profile 'cactus'"
+   }
+  },
+  {
+   "name": "a site profile makes its key known",
+   "request": {
+    "zones": [
+     {
+      "id": 1,
+      "name": "Basil",
+      "profile_key": "chilli",
+      "valve": 1,
+      "mode": "Auto",
+      "outdoor": false,
+      "windows": [],
+      "pulse_s": 240,
+      "soak_s": 1800,
+      "max_daily_s": 1800,
+      "stale_after_s": 7200,
+      "rain_skip_mm": 4.0,
+      "heat_boost_at_c": 30.0,
+      "heat_boost_pct": 5.0,
+      "fallback": true
+     }
+    ],
+    "profiles": [
+     {
+      "key": "chilli",
+      "name": "Chilli",
+      "moisture_low": 25.0,
+      "moisture_high": 40.0,
+      "temp_min_c": 12.0,
+      "temp_max_c": 35.0,
+      "humidity_min": 40.0,
+      "humidity_max": 70.0
+     }
+    ]
+   },
+   "expect": {
+    "ok": null
+   }
+  },
+  {
+   "name": "an inconsistent site profile is refused",
+   "request": {
+    "zones": [
+     {
+      "id": 1,
+      "name": "Basil",
+      "profile_key": "basil",
+      "valve": 1,
+      "mode": "Auto",
+      "outdoor": false,
+      "windows": [],
+      "pulse_s": 240,
+      "soak_s": 1800,
+      "max_daily_s": 1800,
+      "stale_after_s": 7200,
+      "rain_skip_mm": 4.0,
+      "heat_boost_at_c": 30.0,
+      "heat_boost_pct": 5.0,
+      "fallback": true
+     }
+    ],
+    "profiles": [
+     {
+      "key": "basil",
+      "name": "Chilli",
+      "moisture_low": 50.0,
+      "moisture_high": 40.0,
+      "temp_min_c": 12.0,
+      "temp_max_c": 35.0,
+      "humidity_min": 40.0,
+      "humidity_max": 70.0
+     }
+    ]
+   },
+   "expect": {
+    "err": "basil: moisture_low must be below moisture_high"
+   }
+  },
+  {
+   "name": "two zones cannot share a valve",
+   "request": {
+    "zones": [
+     {
+      "id": 1,
+      "name": "Basil",
+      "profile_key": "basil",
+      "valve": 1,
+      "mode": "Auto",
+      "outdoor": false,
+      "windows": [],
+      "pulse_s": 240,
+      "soak_s": 1800,
+      "max_daily_s": 1800,
+      "stale_after_s": 7200,
+      "rain_skip_mm": 4.0,
+      "heat_boost_at_c": 30.0,
+      "heat_boost_pct": 5.0,
+      "fallback": true
+     },
+     {
+      "id": 2,
+      "name": "Tomato",
+      "profile_key": "tomato",
+      "valve": 1,
+      "mode": "Auto",
+      "outdoor": false,
+      "windows": [],
+      "pulse_s": 240,
+      "soak_s": 1800,
+      "max_daily_s": 1800,
+      "stale_after_s": 7200,
+      "rain_skip_mm": 4.0,
+      "heat_boost_at_c": 30.0,
+      "heat_boost_pct": 5.0,
+      "fallback": true
+     }
+    ]
+   },
+   "expect": {
+    "err": "zone-2: valve-1 is already used by another zone"
+   }
+  },
+  {
+   "name": "two zones cannot share an id",
+   "request": {
+    "zones": [
+     {
+      "id": 1,
+      "name": "Basil",
+      "profile_key": "basil",
+      "valve": 1,
+      "mode": "Auto",
+      "outdoor": false,
+      "windows": [],
+      "pulse_s": 240,
+      "soak_s": 1800,
+      "max_daily_s": 1800,
+      "stale_after_s": 7200,
+      "rain_skip_mm": 4.0,
+      "heat_boost_at_c": 30.0,
+      "heat_boost_pct": 5.0,
+      "fallback": true
+     },
+     {
+      "id": 1,
+      "name": "Basil",
+      "profile_key": "basil",
+      "valve": 2,
+      "mode": "Auto",
+      "outdoor": false,
+      "windows": [],
+      "pulse_s": 240,
+      "soak_s": 1800,
+      "max_daily_s": 1800,
+      "stale_after_s": 7200,
+      "rain_skip_mm": 4.0,
+      "heat_boost_at_c": 30.0,
+      "heat_boost_pct": 5.0,
+      "fallback": true
+     }
+    ]
+   },
+   "expect": {
+    "err": "zone-1: duplicate zone id"
+   }
+  },
+  {
+   "name": "a zero pulse is refused",
+   "request": {
+    "zones": [
+     {
+      "id": 1,
+      "name": "Basil",
+      "profile_key": "basil",
+      "valve": 1,
+      "mode": "Auto",
+      "outdoor": false,
+      "windows": [],
+      "pulse_s": 0,
+      "soak_s": 1800,
+      "max_daily_s": 1800,
+      "stale_after_s": 7200,
+      "rain_skip_mm": 4.0,
+      "heat_boost_at_c": 30.0,
+      "heat_boost_pct": 5.0,
+      "fallback": true
+     }
+    ]
+   },
+   "expect": {
+    "err": "zone-1: pulse and daily limit must be above zero"
+   }
+  },
+  {
+   "name": "a zero daily limit is refused",
+   "request": {
+    "zones": [
+     {
+      "id": 1,
+      "name": "Basil",
+      "profile_key": "basil",
+      "valve": 1,
+      "mode": "Auto",
+      "outdoor": false,
+      "windows": [],
+      "pulse_s": 240,
+      "soak_s": 1800,
+      "max_daily_s": 0,
+      "stale_after_s": 7200,
+      "rain_skip_mm": 4.0,
+      "heat_boost_at_c": 30.0,
+      "heat_boost_pct": 5.0,
+      "fallback": true
+     }
+    ]
+   },
+   "expect": {
+    "err": "zone-1: pulse and daily limit must be above zero"
+   }
+  },
+  {
+   "name": "malformed JSON is refused, not guessed at",
+   "request": "{\"zones\": [",
+   "expect": {
+    "err": "invalid request"
+   }
+  }
+ ],
+ "preview_rules": [
+  {
+   "name": "a dry zone pulses, soaks, pulses again and stops at the target",
+   "request": {
+    "zone": {
+     "id": 1,
+     "name": "Basil",
+     "profile_key": "basil",
+     "valve": 1,
+     "mode": "Auto",
+     "outdoor": false,
+     "windows": [],
+     "pulse_s": 240,
+     "soak_s": 1800,
+     "max_daily_s": 1800,
+     "stale_after_s": 7200,
+     "rain_skip_mm": 4.0,
+     "heat_boost_at_c": 30.0,
+     "heat_boost_pct": 5.0,
+     "fallback": true
+    },
+    "history": [
+     {
+      "at": 1800000000,
+      "pct": 25.0
+     },
+     {
+      "at": 1800000600,
+      "pct": 33.0
+     },
+     {
+      "at": 1800002400,
+      "pct": 34.0
+     },
+     {
+      "at": 1800004800,
+      "pct": 40.0
+     },
+     {
+      "at": 1800005400,
+      "pct": 36.0
+     }
+    ]
+   },
+   "expect": {
+    "ok": [
+     {
+      "at": 1800000000,
+      "decision": {
+       "Water": {
+        "duration_s": 240,
+        "pct": 25.0,
+        "emergency": false,
+        "fallback": false
+       }
+      }
+     },
+     {
+      "at": 1800000600,
+      "decision": {
+       "Hold": {
+        "reason": "Soaking",
+        "alert": null
+       }
+      }
+     },
+     {
+      "at": 1800002400,
+      "decision": {
+       "Water": {
+        "duration_s": 240,
+        "pct": 34.0,
+        "emergency": false,
+        "fallback": false
+       }
+      }
+     },
+     {
+      "at": 1800004800,
+      "decision": {
+       "Hold": {
+        "reason": "MoistEnough",
+        "alert": null
+       }
+      }
+     },
+     {
+      "at": 1800005400,
+      "decision": {
+       "Hold": {
+        "reason": "MoistEnough",
+        "alert": null
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "the daily limit stops watering for the day",
+   "request": {
+    "zone": {
+     "id": 1,
+     "name": "Basil",
+     "profile_key": "basil",
+     "valve": 1,
+     "mode": "Auto",
+     "outdoor": false,
+     "windows": [],
+     "pulse_s": 240,
+     "soak_s": 0,
+     "max_daily_s": 480,
+     "stale_after_s": 7200,
+     "rain_skip_mm": 4.0,
+     "heat_boost_at_c": 30.0,
+     "heat_boost_pct": 5.0,
+     "fallback": true
+    },
+    "history": [
+     {
+      "at": 1800000000,
+      "pct": 25.0
+     },
+     {
+      "at": 1800000600,
+      "pct": 25.0
+     },
+     {
+      "at": 1800001200,
+      "pct": 25.0
+     }
+    ]
+   },
+   "expect": {
+    "ok": [
+     {
+      "at": 1800000000,
+      "decision": {
+       "Water": {
+        "duration_s": 240,
+        "pct": 25.0,
+        "emergency": false,
+        "fallback": false
+       }
+      }
+     },
+     {
+      "at": 1800000600,
+      "decision": {
+       "Water": {
+        "duration_s": 240,
+        "pct": 25.0,
+        "emergency": false,
+        "fallback": false
+       }
+      }
+     },
+     {
+      "at": 1800001200,
+      "decision": {
+       "Hold": {
+        "reason": "DailyLimit",
+        "alert": {
+         "DailyLimitReached": {
+          "pct": 25.0
+         }
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "ask mode only suggests, so nothing counts as watered",
+   "request": {
+    "zone": {
+     "id": 1,
+     "name": "Basil",
+     "profile_key": "basil",
+     "valve": 1,
+     "mode": "Ask",
+     "outdoor": false,
+     "windows": [],
+     "pulse_s": 240,
+     "soak_s": 1800,
+     "max_daily_s": 1800,
+     "stale_after_s": 7200,
+     "rain_skip_mm": 4.0,
+     "heat_boost_at_c": 30.0,
+     "heat_boost_pct": 5.0,
+     "fallback": true
+    },
+    "history": [
+     {
+      "at": 1800000000,
+      "pct": 25.0
+     },
+     {
+      "at": 1800000600,
+      "pct": 25.0
+     }
+    ]
+   },
+   "expect": {
+    "ok": [
+     {
+      "at": 1800000000,
+      "decision": {
+       "Suggest": {
+        "duration_s": 240,
+        "pct": 25.0
+       }
+      }
+     },
+     {
+      "at": 1800000600,
+      "decision": {
+       "Suggest": {
+        "duration_s": 240,
+        "pct": 25.0
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "watch mode only notifies",
+   "request": {
+    "zone": {
+     "id": 1,
+     "name": "Basil",
+     "profile_key": "basil",
+     "valve": 1,
+     "mode": "Watch",
+     "outdoor": false,
+     "windows": [],
+     "pulse_s": 240,
+     "soak_s": 1800,
+     "max_daily_s": 1800,
+     "stale_after_s": 7200,
+     "rain_skip_mm": 4.0,
+     "heat_boost_at_c": 30.0,
+     "heat_boost_pct": 5.0,
+     "fallback": true
+    },
+    "history": [
+     {
+      "at": 1800000000,
+      "pct": 25.0
+     }
+    ]
+   },
+   "expect": {
+    "ok": [
+     {
+      "at": 1800000000,
+      "decision": {
+       "Notify": {
+        "pct": 25.0
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "an outdoor zone waits for forecast rain unless critically dry",
+   "request": {
+    "zone": {
+     "id": 1,
+     "name": "Basil",
+     "profile_key": "basil",
+     "valve": 1,
+     "mode": "Auto",
+     "outdoor": true,
+     "windows": [
+      {
+       "start_hour": 5,
+       "end_hour": 9
+      },
+      {
+       "start_hour": 18,
+       "end_hour": 21
+      }
+     ],
+     "pulse_s": 240,
+     "soak_s": 1800,
+     "max_daily_s": 1800,
+     "stale_after_s": 7200,
+     "rain_skip_mm": 4.0,
+     "heat_boost_at_c": 30.0,
+     "heat_boost_pct": 5.0,
+     "fallback": true
+    },
+    "weather": {
+     "rain_next_12h_mm": 6.0,
+     "max_temp_next_24h_c": null
+    },
+    "history": [
+     {
+      "at": 1800000000,
+      "pct": 28.0
+     },
+     {
+      "at": 1800000600,
+      "pct": 18.0
+     }
+    ]
+   },
+   "expect": {
+    "ok": [
+     {
+      "at": 1800000000,
+      "decision": {
+       "Hold": {
+        "reason": "RainExpected",
+        "alert": null
+       }
+      }
+     },
+     {
+      "at": 1800000600,
+      "decision": {
+       "Water": {
+        "duration_s": 240,
+        "pct": 18.0,
+        "emergency": true,
+        "fallback": false
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "history out of order is previewed in time order",
+   "request": {
+    "zone": {
+     "id": 1,
+     "name": "Basil",
+     "profile_key": "basil",
+     "valve": 1,
+     "mode": "Auto",
+     "outdoor": false,
+     "windows": [],
+     "pulse_s": 240,
+     "soak_s": 1800,
+     "max_daily_s": 1800,
+     "stale_after_s": 7200,
+     "rain_skip_mm": 4.0,
+     "heat_boost_at_c": 30.0,
+     "heat_boost_pct": 5.0,
+     "fallback": true
+    },
+    "history": [
+     {
+      "at": 1800000600,
+      "pct": 33.0
+     },
+     {
+      "at": 1800000000,
+      "pct": 25.0
+     }
+    ]
+   },
+   "expect": {
+    "ok": [
+     {
+      "at": 1800000000,
+      "decision": {
+       "Water": {
+        "duration_s": 240,
+        "pct": 25.0,
+        "emergency": false,
+        "fallback": false
+       }
+      }
+     },
+     {
+      "at": 1800000600,
+      "decision": {
+       "Hold": {
+        "reason": "Soaking",
+        "alert": null
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "no history previews nothing",
+   "request": {
+    "zone": {
+     "id": 1,
+     "name": "Basil",
+     "profile_key": "basil",
+     "valve": 1,
+     "mode": "Auto",
+     "outdoor": false,
+     "windows": [],
+     "pulse_s": 240,
+     "soak_s": 1800,
+     "max_daily_s": 1800,
+     "stale_after_s": 7200,
+     "rain_skip_mm": 4.0,
+     "heat_boost_at_c": 30.0,
+     "heat_boost_pct": 5.0,
+     "fallback": true
+    },
+    "history": []
+   },
+   "expect": {
+    "ok": []
+   }
+  },
+  {
+   "name": "an invalid zone is refused, not previewed",
+   "request": {
+    "zone": {
+     "id": 1,
+     "name": "Basil",
+     "profile_key": "cactus",
+     "valve": 1,
+     "mode": "Auto",
+     "outdoor": false,
+     "windows": [],
+     "pulse_s": 240,
+     "soak_s": 1800,
+     "max_daily_s": 1800,
+     "stale_after_s": 7200,
+     "rain_skip_mm": 4.0,
+     "heat_boost_at_c": 30.0,
+     "heat_boost_pct": 5.0,
+     "fallback": true
+    },
+    "history": [
+     {
+      "at": 1800000000,
+      "pct": 25.0
+     }
+    ]
+   },
+   "expect": {
+    "err": "zone-1: unknown plant profile 'cactus'"
+   }
+  },
+  {
+   "name": "malformed JSON is refused",
+   "request": "not json",
+   "expect": {
+    "err": "invalid request"
+   }
+  }
+ ],
+ "decode_genome": [
+  {
+   "name": "a valve-opened action",
+   "kind": "Action",
+   "hex": "62070a02080310e807",
+   "expect": {
+    "ok": {
+     "OpenValve": {
+      "valve": 3,
+      "until": 1000
+     }
+    }
+   }
+  },
+  {
+   "name": "a valve-closed action",
+   "kind": "Action",
+   "hex": "6a090a020803100118f001",
+   "expect": {
+    "ok": {
+     "CloseValve": {
+      "valve": 3,
+      "reason": "Completed",
+      "ran_s": 240
+     }
+    }
+   }
+  },
+  {
+   "name": "an unset close reason is an error, never a guess",
+   "kind": "Action",
+   "hex": "6a070a02080318f001",
+   "expect": {
+    "err": "CloseReason has no value 0"
+   }
+  },
+  {
+   "name": "an action with no variant is an error",
+   "kind": "Action",
+   "hex": "",
+   "expect": {
+    "err": "Action has no variant set"
+   }
+  },
+  {
+   "name": "bytes that are not protobuf are an error",
+   "kind": "Action",
+   "hex": "ff",
+   "expect": {
+    "err": "not a valid Action"
+   }
+  },
+  {
+   "name": "a weather outlook",
+   "kind": "WeatherOutlook",
+   "hex": "150000d0401d0000f841",
+   "expect": {
+    "ok": {
+     "rain_next_12h_mm": 6.5,
+     "max_temp_next_24h_c": 31.0
+    }
+   }
+  },
+  {
+   "name": "a message this build does not decode is named",
+   "kind": "Telemetry",
+   "hex": "",
+   "expect": {
+    "err": "unsupported Genome message 'Telemetry'"
+   }
+  }
+ ]
+}

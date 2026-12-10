@@ -1,0 +1,4 @@
+# The shared crates come from a private repository (DEC-021); cargo's own git
+# client cannot use git's credential helper, the real `git` can.
+[net]
+git-fetch-with-cli = true
