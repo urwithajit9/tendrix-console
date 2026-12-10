@@ -1,9 +1,17 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { ApiError, type Api } from "../api/client";
-import type { Invite, Role } from "../api/types";
+import type { Invite, Member, Role } from "../api/types";
 
-// APP-044. Invite only: Canopy has no endpoint yet to list or remove members.
+// APP-044: list, invite and remove (spec 07 §7.4, all owner only).
 type Props = { api: Api; siteId: string; now?: () => number };
+
+const why = (err: unknown, verb: string, fallback: string) =>
+  err instanceof ApiError && err.status === 403
+    ? `Only the site's owner can ${verb} members.`
+    : err instanceof ApiError
+      ? (err.detail ?? err.message)
+      : fallback;
 
 export function Members({ api, siteId, now = () => Math.floor(Date.now() / 1000) }: Props) {
   const [email, setEmail] = useState("");
@@ -12,6 +20,21 @@ export function Members({ api, siteId, now = () => Math.floor(Date.now() / 1000)
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const qc = useQueryClient();
+  const list = useQuery({ queryKey: ["members", siteId], queryFn: () => api.members(siteId) });
+  const reload = () => qc.invalidateQueries({ queryKey: ["members", siteId] });
+
+  async function remove(m: Member) {
+    if (!window.confirm(`Remove ${m.email} from this site?`)) return;
+    setError(null);
+    setDone(null);
+    try {
+      await api.removeMember(siteId, m.account_id);
+      await reload();
+    } catch (err) {
+      setError(why(err, "remove", "The member could not be removed."));
+    }
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -34,14 +57,9 @@ export function Members({ api, siteId, now = () => Math.floor(Date.now() / 1000)
       setDone(`If ${email} has a Tendrix account, it now has ${role} access.`);
       setEmail("");
       setEnds("");
+      await reload();
     } catch (err) {
-      setError(
-        err instanceof ApiError && err.status === 403
-          ? "Only the site's owner can invite members."
-          : err instanceof ApiError
-            ? (err.detail ?? err.message)
-            : "The invitation could not be sent.",
-      );
+      setError(why(err, "invite", "The invitation could not be sent."));
     } finally {
       setBusy(false);
     }
@@ -50,6 +68,30 @@ export function Members({ api, siteId, now = () => Math.floor(Date.now() / 1000)
   return (
     <form onSubmit={submit}>
       <h2>Members</h2>
+      {list.data && (
+        <table>
+          <tbody>
+            {list.data.map((m) => (
+              <tr key={m.account_id}>
+                <td>{m.email}</td>
+                <td>{m.role}</td>
+                <td>
+                  {m.expires_at === null
+                    ? ""
+                    : m.expires_at > now()
+                      ? `until ${new Date(m.expires_at * 1000).toLocaleDateString()}`
+                      : "ended"}
+                </td>
+                <td>
+                  <button type="button" aria-label={`Remove ${m.email}`} onClick={() => remove(m)}>
+                    Remove
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
       <label>
         Email <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
       </label>

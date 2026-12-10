@@ -1,6 +1,6 @@
 // APP-040 (site overview), APP-042 (history explorer + CSV), and sign-in.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import type { Api } from "./api/client";
@@ -22,6 +22,8 @@ function fakeApi(over: Partial<Api> = {}): Api {
     readings: vi.fn(async () => []),
     events: vi.fn(async () => []),
     invite: vi.fn(async () => {}),
+    members: vi.fn(async () => []),
+    removeMember: vi.fn(async () => {}),
     ...over,
   };
 }
@@ -304,5 +306,42 @@ describe("APP-044 members", () => {
     await userEvent.type(screen.getByLabelText("Email"), "m@x.y");
     await userEvent.click(screen.getByRole("button", { name: "Invite" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Only the site's owner can invite");
+  });
+
+  it("lists the members with their role and when access ends", async () => {
+    const members = vi.fn(async () => [
+      { account_id: "a1", email: "owner@x.y", role: "owner" as const, expires_at: null },
+      { account_id: "a2", email: "g@x.y", role: "guest" as const, expires_at: NOW - 60 },
+    ]);
+    wrap(<Members api={fakeApi({ members })} siteId="s1" now={() => NOW} />);
+    const guest = await screen.findByRole("row", { name: /g@x\.y/ });
+    expect(guest).toHaveTextContent("guest");
+    expect(guest).toHaveTextContent("ended");
+    expect(screen.getByRole("row", { name: /owner@x\.y/ })).toHaveTextContent("owner");
+  });
+
+  it("removes a member after asking, then reloads the list", async () => {
+    const members = vi.fn(async () => [
+      { account_id: "a2", email: "g@x.y", role: "guest" as const, expires_at: null },
+    ]);
+    const removeMember = vi.fn(async () => {});
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    wrap(<Members api={fakeApi({ members, removeMember })} siteId="s1" now={() => NOW} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Remove g@x.y" }));
+    expect(removeMember).toHaveBeenCalledWith("s1", "a2");
+    await waitFor(() => expect(members).toHaveBeenCalledTimes(2));
+  });
+
+  it("explains why the last owner cannot be removed", async () => {
+    const members = vi.fn(async () => [
+      { account_id: "a1", email: "owner@x.y", role: "owner" as const, expires_at: null },
+    ]);
+    const removeMember = vi.fn(async () => {
+      throw new ApiError(409, "The last owner cannot be removed", "Make somebody else an owner first.");
+    });
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    wrap(<Members api={fakeApi({ members, removeMember })} siteId="s1" now={() => NOW} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Remove owner@x.y" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Make somebody else an owner first.");
   });
 });
