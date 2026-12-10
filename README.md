@@ -8,10 +8,9 @@ the main repository: [https://github.com/urwithajit9/tendrix](https://github.com
 ## Status
 
 Phase 4 — `docs/plan/phase-4-apps.md` **P4-T10**: sign-in, site overview
-(APP-040), history explorer with CSV export (APP-042), and inviting members
-and time-limited guests (APP-044). Not yet: listing and removing members
-(Canopy has no endpoint for either), zone editor (APP-041), profile editor
-(APP-043), and the WASM half of P4-T01.
+(APP-040), history explorer with CSV export (APP-042), and members: list,
+invite (time-limited guests too) and remove (APP-044). Not yet: zone editor
+(APP-041), profile editor (APP-043), and the WASM half of P4-T01.
 
 ```
 npm install

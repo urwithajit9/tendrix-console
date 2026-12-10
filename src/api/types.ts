@@ -45,3 +45,5 @@ export type EventsQuery = { from: number; to: number; kind?: string };
 // document; this mirrors `sites::NewMember` by hand until openapi.rs adds it.
 export type Role = "owner" | "member" | "guest";
 export type Invite = { email: string; role: Role; expires_at?: number };
+/** Mirrors `sites::Member`. A past `expires_at` is listed, not hidden. */
+export type Member = { account_id: string; email: string; role: Role; expires_at: number | null };

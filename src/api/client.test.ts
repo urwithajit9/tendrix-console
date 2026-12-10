@@ -57,6 +57,8 @@ function fakeCanopy() {
       return new Response(null, { status: 204 });
     }
     if (!valid.has(headers.get("authorization") ?? "")) return json(401, { title: "expired", status: 401 });
+    if (url.endsWith("/members") && (init?.method ?? "GET") === "GET") return json(200, []);
+    if (url.includes("/members/")) return new Response(null, { status: 204 });
     if (url.endsWith("/members")) {
       if (body.email === "owner-only@x.y") {
         return json(403, { title: "Only the site's owner can do that", status: 403 });
@@ -221,6 +223,22 @@ describe("members (APP-044, spec 07 §7.4)", () => {
     await api.invite("s1", { email: "m@x.y", role: "member" });
     const posts = canopy.calls.filter((c) => c.url.endsWith("/members"));
     expect(posts.map((c) => c.auth)).toEqual(["Bearer access-1", "Bearer access-2"]);
+  });
+
+  it("lists members with a GET to /members", async () => {
+    const canopy = fakeCanopy();
+    const api = createClient({ baseUrl: "", fetch: canopy.fetch });
+    await api.login("a@b.c", "right");
+    await api.members("s1");
+    expect(canopy.calls.at(-1)).toMatchObject({ method: "GET", url: "/v1/sites/s1/members" });
+  });
+
+  it("removes a member with a DELETE to /members/{account}", async () => {
+    const canopy = fakeCanopy();
+    const api = createClient({ baseUrl: "", fetch: canopy.fetch });
+    await api.login("a@b.c", "right");
+    await expect(api.removeMember("s1", "a/1")).resolves.toBeUndefined();
+    expect(canopy.calls.at(-1)).toMatchObject({ method: "DELETE", url: "/v1/sites/s1/members/a%2F1" });
   });
 
   it("surfaces a refusal as an ApiError with its status", async () => {

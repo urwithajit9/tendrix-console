@@ -4,7 +4,7 @@
 // sessionStorage, not a cookie. Anything script-readable that outlives the tab
 // is a refresh token (30 days, CLD-011) waiting for an XSS or a shared
 // computer. The cost is that a reload signs you out.
-import type { Event, EventsQuery, Invite, Point, ReadingsQuery, Session, Site } from "./types";
+import type { Event, EventsQuery, Invite, Member, Point, ReadingsQuery, Session, Site } from "./types";
 
 /** An RFC 9457 problem, or a failure that did not come with one. */
 export class ApiError extends Error {
@@ -27,6 +27,10 @@ export type Api = {
   events(siteId: string, q: EventsQuery): Promise<Event[]>;
   /** Owner only. Resolves the same whether or not the address has an account (CLD-015). */
   invite(siteId: string, invite: Invite): Promise<void>;
+  /** Owner only: the list carries addresses. */
+  members(siteId: string): Promise<Member[]>;
+  /** Owner only. Canopy answers 409 rather than remove the last owner. */
+  removeMember(siteId: string, accountId: string): Promise<void>;
 };
 
 type Options = {
@@ -115,6 +119,10 @@ export function createClient({ baseUrl, fetch: f = fetch.bind(globalThis), onSig
     events: (id, q) => get(`${site(id)}/events?${query(q)}`),
     async invite(id, invite) {
       await call("POST", `${site(id)}/members`, invite);
+    },
+    members: (id) => get(`${site(id)}/members`),
+    async removeMember(id, account) {
+      await call("DELETE", `${site(id)}/members/${encodeURIComponent(account)}`);
     },
   };
 }

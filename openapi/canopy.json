@@ -954,6 +954,15 @@
       }
     },
     "/v1/sites/{id}/members": {
+      "get": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "GET /v1/sites/{id}/members",
+        "x-tendrix-role": "owner"
+      },
       "post": {
         "responses": {
           "default": {
@@ -961,6 +970,17 @@
           }
         },
         "summary": "POST /v1/sites/{id}/members",
+        "x-tendrix-role": "owner"
+      }
+    },
+    "/v1/sites/{id}/members/{account}": {
+      "delete": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "DELETE /v1/sites/{id}/members/{account}",
         "x-tendrix-role": "owner"
       }
     },
