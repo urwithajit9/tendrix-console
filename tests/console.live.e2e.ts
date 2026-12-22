@@ -54,7 +54,7 @@ test("live Canopy: sign in, overview, history CSV, members, sign out", async ({ 
   const { access_token } = await login.json();
   const created = await request.post(`${canopy}/v1/sites`, {
     headers: { authorization: `Bearer ${access_token}` },
-    data: { name: `Live site ${stamp}`, lat: 12.9, lon: 77.6, tz: "Asia/Kolkata", topology: "hub" },
+    data: { name: `Live site ${stamp}`, lat: 35.7, lon: 139.7, tz: "Asia/Tokyo", topology: "hub" },
   });
   expect(created.status()).toBe(201);
   const { id: siteId } = await created.json();

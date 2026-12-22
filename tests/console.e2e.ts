@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 
 const session = { access_token: "a1", expires_in: 900, refresh_token: "r1", token_type: "Bearer", email_verified: true };
 const site = {
-  id: "s1", name: "India office", lat: 0, lon: 0, utc_offset_s: 19800, hold_until: null, away: false,
+  id: "s1", name: "Main office", lat: 0, lon: 0, utc_offset_s: 19800, hold_until: null, away: false,
   zones: [{
     id: 1, name: "Dry", profile_key: "succulent", valve: 1, mode: "ask", outdoor: false, windows: [],
     pulse_s: 30, soak_s: 600, max_daily_s: 120, stale_after_s: 3600, rain_skip_mm: 0, heat_boost_at_c: 35,
@@ -45,7 +45,7 @@ test("sign in, overview, history CSV, invite, sign out", async ({ page }) => {
   await page.getByLabel("Password").fill("pw");
   await page.getByRole("button", { name: "Sign in" }).click();
 
-  await page.getByRole("button", { name: "India office" }).click();
+  await page.getByRole("button", { name: "Main office" }).click();
   await expect(page.getByRole("status")).toContainText(/locked out: leak/i);
   await expect(page.getByRole("table", { name: "Zones" })).toContainText("18.5 %");
 
