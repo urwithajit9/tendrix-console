@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # Builds the site too (playwright.config.ts). The live-Canopy flow skips
+      # itself when CANOPY_URL is unset.
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+
+  wasm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: wasm
+    env:
+      CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      # tendrix-app carries the same files and the same checksums: a change
+      # here has to be made there too, with a new shared.sha256 in both.
+      - name: Files shared with tendrix-app are unchanged
+        run: sha256sum --check shared.sha256
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: wasm
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - run: cargo install wasm-pack --version 0.15.0 --locked
+      - run: wasm-pack build --target nodejs --out-dir pkg/node
+      - run: node --test tests/fixtures.node.mjs
