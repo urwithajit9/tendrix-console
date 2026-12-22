@@ -38,7 +38,7 @@ const NOW = 1_800_000_000;
 function site(over: Partial<Site> = {}): Site {
   return {
     id: "s1",
-    name: "India office",
+    name: "Main office",
     lat: 0,
     lon: 0,
     utc_offset_s: 19800,
@@ -145,9 +145,9 @@ describe("sign in", () => {
 describe("APP-040 site overview", () => {
   it("lists the account's sites and opens one", async () => {
     const onOpen = vi.fn();
-    const api = fakeApi({ sites: vi.fn(async () => [site(), site({ id: "s2", name: "Korea" })]) });
+    const api = fakeApi({ sites: vi.fn(async () => [site(), site({ id: "s2", name: "Second site" })]) });
     wrap(<Sites api={api} onOpen={onOpen} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Korea" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Second site" }));
     expect(onOpen).toHaveBeenCalledWith("s2");
   });
 

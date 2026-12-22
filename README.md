@@ -3,7 +3,7 @@
 The Tendrix web console: site overview, history explorer, zone and profile editing, members.
 
 Part of **Tendrix**. The specification, development plan and decisions are in
-the main repository: [https://github.com/urwithajit9/tendrix](https://github.com/urwithajit9/tendrix) (private).
+the main repository: [https://github.com/urwithajit9/tendrix](https://github.com/urwithajit9/tendrix).
 
 ## Status
 
