@@ -632,6 +632,15 @@
             "format": "float",
             "type": "number"
           },
+          "sensor_ids": {
+            "description": "The sensors whose readings this zone waters by, for the app's chart\n(APP-007). Read-only: the hub takes sensor N for zone N until the\nzone wizard (APP-005) can assign them.",
+            "items": {
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
           "soak_s": {
             "format": "int64",
             "minimum": 0,
@@ -746,7 +755,7 @@
   "info": {
     "description": "Spec 07 §7.4. The hub serves the same shapes (HUB-063).",
     "title": "Tendrix Canopy",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -795,6 +804,15 @@
       }
     },
     "/v1/auth/password-reset/confirm": {
+      "get": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "GET /v1/auth/password-reset/confirm",
+        "x-tendrix-role": "—"
+      },
       "post": {
         "responses": {
           "default": {

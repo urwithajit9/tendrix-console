@@ -11,6 +11,8 @@ import { Login } from "./pages/Login";
 import { Members } from "./pages/Members";
 import { SiteOverview } from "./pages/SiteOverview";
 import { Sites } from "./pages/Sites";
+import { Zones } from "./pages/Zones";
+import { summarise, type Seed, type Step } from "./seed";
 
 function fakeApi(over: Partial<Api> = {}): Api {
   return {
@@ -21,6 +23,8 @@ function fakeApi(over: Partial<Api> = {}): Api {
     site: vi.fn(async () => site()),
     readings: vi.fn(async () => []),
     events: vi.fn(async () => []),
+    almanac: vi.fn(async () => []),
+    updateZone: vi.fn(async () => {}),
     invite: vi.fn(async () => {}),
     members: vi.fn(async () => []),
     removeMember: vi.fn(async () => {}),
@@ -343,5 +347,120 @@ describe("APP-044 members", () => {
     wrap(<Members api={fakeApi({ members, removeMember })} siteId="s1" now={() => NOW} />);
     await userEvent.click(await screen.findByRole("button", { name: "Remove owner@x.y" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Make somebody else an owner first.");
+  });
+});
+
+describe("APP-041 zone editor", () => {
+  const profile = (key: string, name: string) => ({
+    key, name, moisture_low: 8, moisture_high: 20, temp_min_c: 5, temp_max_c: 38, humidity_min: 20, humidity_max: 50,
+  });
+  const almanac = vi.fn(async () => [profile("succulent", "Succulents & cacti"), profile("basil", "Basil")]);
+  const reading = (at: number, value: number) => ({ at, value, min: null, max: null, count: 1 });
+  const water = (at: number, duration_s: number): Step => ({
+    at, decision: { Water: { duration_s, pct: 7, emergency: false } },
+  });
+
+  /** Waters once per reading for the zone's pulse, so the two runs differ. */
+  function fakeSeed(over: Partial<Seed> = {}): Seed {
+    return {
+      validate: vi.fn(),
+      preview: vi.fn<Seed["preview"]>((zone, _profiles, history) => history.map((p) => water(p.at, zone.pulse_s))),
+      ...over,
+    };
+  }
+  function open(over: Partial<Api> = {}, seed = fakeSeed()) {
+    const api = fakeApi({ almanac, ...over });
+    wrap(<Zones api={api} siteId="s1" loadSeed={async () => seed} now={() => NOW} />);
+    return { api, seed };
+  }
+  async function set(label: string, value: string) {
+    const input = await screen.findByLabelText(label);
+    await userEvent.clear(input);
+    await userEvent.type(input, value);
+  }
+
+  it("saves only what was changed", async () => {
+    const { api, seed } = open();
+    await set("Watering pulse (s)", "45");
+    await userEvent.selectOptions(screen.getByLabelText("Plant"), "basil");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(api.updateZone).toHaveBeenCalledWith("s1", 1, { pulse_s: 45, profile_key: "basil" });
+    expect(seed.validate).toHaveBeenCalledWith(expect.objectContaining({ id: 1, pulse_s: 45, profile_key: "basil", soak_s: 600 }), await almanac());
+    expect(await screen.findByRole("status")).toHaveTextContent("Saved and sent to the hub");
+  });
+
+  it("edits the zone that was picked, without carrying edits over", async () => {
+    const { api } = open();
+    await set("Name", "Not saved");
+    await userEvent.selectOptions(screen.getByLabelText("Zone"), "Moderate");
+    expect(screen.getByLabelText("Name")).toHaveValue("Moderate");
+    await userEvent.selectOptions(screen.getByLabelText("Mode"), "watch");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(api.updateZone).toHaveBeenCalledWith("s1", 2, { mode: "watch" });
+  });
+
+  it("does not send a zone that the hub would refuse", async () => {
+    const seed = fakeSeed({
+      validate: vi.fn(() => {
+        throw "zone-1: unknown plant profile 'tropical'";
+      }),
+    });
+    const { api } = open({}, seed);
+    await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("unknown plant profile 'tropical'");
+    expect(api.updateZone).not.toHaveBeenCalled();
+  });
+
+  it("does not save or preview an empty number", async () => {
+    const { api, seed } = open();
+    await userEvent.clear(await screen.findByLabelText("Most per day (s)"));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(screen.getByRole("button", { name: /Preview/ }));
+    expect(api.updateZone).not.toHaveBeenCalled();
+    expect(seed.preview).not.toHaveBeenCalled();
+  });
+
+  it("previews the saved and the edited settings on the zone's own sensor", async () => {
+    const readings = vi.fn(async () => [reading(NOW - 600, 7), reading(NOW, 7)]);
+    const zones = site().zones.map((z) => ({ ...z, sensor_ids: [11] }));
+    const { api } = open({ readings, site: vi.fn(async () => site({ zones })) });
+    await set("Watering pulse (s)", "45");
+    await userEvent.click(screen.getByRole("button", { name: "Preview on the last 7 days" }));
+    const table = await screen.findByRole("table", { name: "Preview" });
+    expect(readings).toHaveBeenCalledWith("s1", { sensor: 11, kind: 1, from: NOW - 7 * 86_400, to: NOW, res: "raw" });
+    expect(within(table).getByRole("row", { name: /Saved settings/ })).toHaveTextContent("60 s");
+    expect(within(table).getByRole("row", { name: /These settings/ })).toHaveTextContent("90 s");
+    expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.getByText(/midnight UTC\+05:30/)).toBeInTheDocument();
+    expect(api.updateZone).not.toHaveBeenCalled();
+
+    // An old preview next to new numbers would mislead.
+    await set("Watering pulse (s)", "50");
+    expect(screen.queryByRole("table", { name: "Preview" })).not.toBeInTheDocument();
+  });
+
+  it("asks for the sensor of the zone's number when Canopy names none", async () => {
+    const readings = vi.fn(async () => []);
+    open({ readings });
+    await userEvent.click(await screen.findByRole("button", { name: /Preview/ }));
+    expect(await screen.findByText(/nothing to preview/)).toBeInTheDocument();
+    expect(readings).toHaveBeenCalledWith("s1", expect.objectContaining({ sensor: 1 }));
+  });
+
+  it("explains a refusal from a non-owner", async () => {
+    const updateZone = vi.fn(async () => {
+      throw new ApiError(403, "Forbidden");
+    });
+    open({ updateZone });
+    await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Only the site's owner can change zones");
+  });
+
+  it("counts a zone that stays dry as one question, not one per reading", () => {
+    const ask = (at: number): Step => ({ at, decision: { Suggest: { duration_s: 30, pct: 7 } } });
+    const hold = (at: number): Step => ({ at, decision: { Hold: { reason: "MoistEnough" } } });
+    expect(summarise([ask(1), ask(2), hold(3), ask(4), water(5, 30), water(6, 20)])).toMatchObject({
+      asks: 2, notices: 0, total_s: 50,
+    });
   });
 });

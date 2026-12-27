@@ -10,6 +10,10 @@ export type Safety = S["Safety"];
 export type AlarmView = S["AlarmView"];
 export type Point = S["Point"];
 export type Event = S["Event"];
+export type Profile = S["Profile"];
+export type ZoneMode = S["ZoneMode"];
+/** Mirrors `sites::ZonePatch`, which is not in the document: what a PATCH may change. */
+export type ZonePatch = Partial<Pick<Zone, "name" | "profile_key" | "mode" | "pulse_s" | "soak_s" | "max_daily_s">>;
 
 // shortcut: Canopy's document has no schemas for /v1/auth/* or per-path
 // responses yet, so this mirrors `routes::Session` by hand; generate it once
