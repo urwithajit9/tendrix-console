@@ -12,13 +12,14 @@ type Props = { api: Api; siteId: string; loadSeed: () => Promise<Seed>; now?: ()
 
 export function Zones({ api, siteId, loadSeed, now = () => Math.floor(Date.now() / 1000) }: Props) {
   const site = useQuery({ queryKey: ["site", siteId], queryFn: () => api.site(siteId) });
-  const almanac = useQuery({ queryKey: ["almanac"], queryFn: () => api.almanac() });
+  // The site's own ranges, not the plain Almanac: the hub decides with these.
+  const profiles = useQuery({ queryKey: ["profiles", siteId], queryFn: () => api.profiles(siteId) });
   const seed = useQuery({ queryKey: ["seed"], queryFn: loadSeed, staleTime: Infinity });
   const [picked, setPicked] = useState<number | null>(null);
 
-  const error = site.error ?? almanac.error ?? seed.error;
+  const error = site.error ?? profiles.error ?? seed.error;
   if (error) return <p role="alert">{problem(error)}</p>;
-  if (!site.data || !almanac.data || !seed.data) return <p>Loading zones…</p>;
+  if (!site.data || !profiles.data || !seed.data) return <p>Loading zones…</p>;
   const zone = site.data.zones.find((z) => z.id === picked) ?? site.data.zones[0];
   if (!zone) return <p>This site has no zones yet.</p>;
 
@@ -33,7 +34,7 @@ export function Zones({ api, siteId, loadSeed, now = () => Math.floor(Date.now()
           ))}
         </select>
       </label>
-      <Editor key={zone.id} {...{ api, zone, now }} site={site.data} profiles={almanac.data} seed={seed.data} />
+      <Editor key={zone.id} {...{ api, zone, now }} site={site.data} profiles={profiles.data} seed={seed.data} />
     </section>
   );
 }

@@ -9,9 +9,9 @@ the main repository: [https://github.com/urwithajit9/tendrix](https://github.com
 
 Phase 4 — `docs/plan/phase-4-apps.md` **P4-T10**: sign-in, site overview
 (APP-040), zone editor with a rule preview on the last week's readings
-(APP-041), history explorer with CSV export (APP-042), and members: list,
-invite (time-limited guests too) and remove (APP-044). Not yet: profile
-editor (APP-043).
+(APP-041), history explorer with CSV export (APP-042), plant profile editor
+(APP-043), and members: list, invite (time-limited guests too) and remove
+(APP-044).
 
 ```
 npm install

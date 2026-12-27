@@ -28,6 +28,10 @@ export type Api = {
   readings(siteId: string, q: ReadingsQuery): Promise<Point[]>;
   events(siteId: string, q: EventsQuery): Promise<Event[]>;
   almanac(): Promise<Profile[]>;
+  /** The Almanac as the site's hub has it, the site's own profiles included. */
+  profiles(siteId: string): Promise<Profile[]>;
+  /** Owner only. Canopy also sends the profile to the hub (APP-043). */
+  saveProfile(siteId: string, profile: Profile): Promise<void>;
   /** Owner only. Canopy also sends the zone to the hub (HUB-023). */
   updateZone(siteId: string, zoneId: number, patch: ZonePatch): Promise<void>;
   /** Owner only. Resolves the same whether or not the address has an account (CLD-015). */
@@ -123,6 +127,10 @@ export function createClient({ baseUrl, fetch: f = fetch.bind(globalThis), onSig
     readings: (id, q) => get(`${site(id)}/readings?${query(q)}`),
     events: (id, q) => get(`${site(id)}/events?${query(q)}`),
     almanac: () => get("/v1/almanac"),
+    profiles: (id) => get(`${site(id)}/profiles`),
+    async saveProfile(id, profile) {
+      await call("POST", `${site(id)}/profiles`, profile);
+    },
     async updateZone(id, zone, patch) {
       await call("PATCH", `${site(id)}/zones/${zone}`, patch);
     },
