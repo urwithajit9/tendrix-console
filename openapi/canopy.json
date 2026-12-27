@@ -973,6 +973,17 @@
         "x-tendrix-role": "member+"
       }
     },
+    "/v1/sites/{id}/away": {
+      "put": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "PUT /v1/sites/{id}/away",
+        "x-tendrix-role": "member+"
+      }
+    },
     "/v1/sites/{id}/claim-tokens": {
       "post": {
         "responses": {

@@ -13,7 +13,8 @@ export type Event = S["Event"];
 export type Profile = S["Profile"];
 export type ZoneMode = S["ZoneMode"];
 /** Mirrors `sites::ZonePatch`, which is not in the document: what a PATCH may change. */
-export type ZonePatch = Partial<Pick<Zone, "name" | "profile_key" | "mode" | "pulse_s" | "soak_s" | "max_daily_s">>;
+export type ZonePatch = Partial<Pick<Zone, "name" | "profile_key" | "mode" | "pulse_s" | "soak_s" | "max_daily_s"
+  | "outdoor" | "windows" | "rain_skip_mm" | "heat_boost_at_c" | "heat_boost_pct">>;
 
 // shortcut: Canopy's document has no schemas for /v1/auth/* or per-path
 // responses yet, so this mirrors `routes::Session` by hand; generate it once
