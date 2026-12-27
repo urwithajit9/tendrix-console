@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "wasm": "cd wasm && wasm-pack build --target web --out-dir pkg/web",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",

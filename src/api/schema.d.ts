@@ -147,7 +147,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** GET /v1/auth/password-reset/confirm */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description see spec 07 §7.4 */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         put?: never;
         /** POST /v1/auth/password-reset/confirm */
         post: {
@@ -1226,6 +1244,12 @@ export interface components {
             pulse_s: number;
             /** Format: float */
             rain_skip_mm: number;
+            /**
+             * @description The sensors whose readings this zone waters by, for the app's chart
+             *     (APP-007). Read-only: the hub takes sensor N for zone N until the
+             *     zone wizard (APP-005) can assign them.
+             */
+            sensor_ids?: number[];
             /** Format: int64 */
             soak_s: number;
             /** Format: int64 */

@@ -6,14 +6,17 @@ import { Login } from "./pages/Login";
 import { Members } from "./pages/Members";
 import { SiteOverview } from "./pages/SiteOverview";
 import { Sites } from "./pages/Sites";
+import { Zones } from "./pages/Zones";
+import type { Seed } from "./seed";
 
 type View =
   | { page: "sites" }
   | { page: "site"; id: string }
+  | { page: "zones"; id: string }
   | { page: "history"; id: string }
   | { page: "members"; id: string };
 
-export function App({ api }: { api: Api }) {
+export function App({ api, loadSeed }: { api: Api; loadSeed: () => Promise<Seed> }) {
   const [signedIn, setSignedIn] = useState(api.signedIn());
   const [view, setView] = useState<View>({ page: "sites" });
   const qc = useQueryClient();
@@ -34,6 +37,7 @@ export function App({ api }: { api: Api }) {
         {view.page !== "sites" && (
           <>
             <button onClick={() => setView({ page: "site", id: view.id })}>Overview</button>
+            <button onClick={() => setView({ page: "zones", id: view.id })}>Zones</button>
             <button onClick={() => setView({ page: "history", id: view.id })}>History</button>
             <button onClick={() => setView({ page: "members", id: view.id })}>Members</button>
           </>
@@ -42,6 +46,7 @@ export function App({ api }: { api: Api }) {
       </nav>
       {view.page === "sites" && <Sites api={api} onOpen={(id) => setView({ page: "site", id })} />}
       {view.page === "site" && <SiteOverview api={api} siteId={view.id} />}
+      {view.page === "zones" && <Zones api={api} siteId={view.id} loadSeed={loadSeed} />}
       {view.page === "history" && <History api={api} siteId={view.id} />}
       {view.page === "members" && <Members api={api} siteId={view.id} />}
     </main>

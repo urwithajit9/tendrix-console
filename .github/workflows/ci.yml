@@ -10,6 +10,8 @@ permissions:
 
 jobs:
   web:
+    # The site imports the module that job builds.
+    needs: wasm
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -18,6 +20,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/download-artifact@v4
+        with:
+          name: seed-wasm
+          path: wasm/pkg/web
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
@@ -53,3 +59,9 @@ jobs:
       - run: cargo install wasm-pack --version 0.15.0 --locked
       - run: wasm-pack build --target nodejs --out-dir pkg/node
       - run: node --test tests/fixtures.node.mjs
+      - run: wasm-pack build --target web --out-dir pkg/web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seed-wasm
+          path: wasm/pkg/web
+          if-no-files-found: error

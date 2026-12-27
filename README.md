@@ -8,12 +8,14 @@ the main repository: [https://github.com/urwithajit9/tendrix](https://github.com
 ## Status
 
 Phase 4 — `docs/plan/phase-4-apps.md` **P4-T10**: sign-in, site overview
-(APP-040), history explorer with CSV export (APP-042), and members: list,
-invite (time-limited guests too) and remove (APP-044). Not yet: zone editor
-(APP-041), profile editor (APP-043), and the WASM half of P4-T01.
+(APP-040), zone editor with a rule preview on the last week's readings
+(APP-041), history explorer with CSV export (APP-042), and members: list,
+invite (time-limited guests too) and remove (APP-044). Not yet: profile
+editor (APP-043).
 
 ```
 npm install
+npm run wasm                # Seed for the browser; needs Rust, wasm32-unknown-unknown and wasm-pack
 npm test                    # Vitest + React Testing Library
 npx playwright install chromium && npm run test:e2e
 npm run dev                 # proxies /v1 to Canopy on localhost:8080

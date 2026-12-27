@@ -250,3 +250,13 @@ describe("members (APP-044, spec 07 §7.4)", () => {
     });
   });
 });
+
+describe("zones (APP-041, spec 07 §7.4)", () => {
+  it("changes a zone with a PATCH of only the given fields", async () => {
+    const canopy = fakeCanopy();
+    const api = createClient({ baseUrl: "", fetch: canopy.fetch });
+    await api.login("a@b.c", "right");
+    await api.updateZone("s1", 2, { mode: "ask" });
+    expect(canopy.calls.at(-1)).toMatchObject({ method: "PATCH", url: "/v1/sites/s1/zones/2", body: { mode: "ask" } });
+  });
+});

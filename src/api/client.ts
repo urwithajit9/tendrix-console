@@ -4,7 +4,9 @@
 // sessionStorage, not a cookie. Anything script-readable that outlives the tab
 // is a refresh token (30 days, CLD-011) waiting for an XSS or a shared
 // computer. The cost is that a reload signs you out.
-import type { Event, EventsQuery, Invite, Member, Point, ReadingsQuery, Session, Site } from "./types";
+import type {
+  Event, EventsQuery, Invite, Member, Point, Profile, ReadingsQuery, Session, Site, ZonePatch,
+} from "./types";
 
 /** An RFC 9457 problem, or a failure that did not come with one. */
 export class ApiError extends Error {
@@ -25,6 +27,9 @@ export type Api = {
   site(id: string): Promise<Site>;
   readings(siteId: string, q: ReadingsQuery): Promise<Point[]>;
   events(siteId: string, q: EventsQuery): Promise<Event[]>;
+  almanac(): Promise<Profile[]>;
+  /** Owner only. Canopy also sends the zone to the hub (HUB-023). */
+  updateZone(siteId: string, zoneId: number, patch: ZonePatch): Promise<void>;
   /** Owner only. Resolves the same whether or not the address has an account (CLD-015). */
   invite(siteId: string, invite: Invite): Promise<void>;
   /** Owner only: the list carries addresses. */
@@ -117,6 +122,10 @@ export function createClient({ baseUrl, fetch: f = fetch.bind(globalThis), onSig
     site: (id) => get(site(id)),
     readings: (id, q) => get(`${site(id)}/readings?${query(q)}`),
     events: (id, q) => get(`${site(id)}/events?${query(q)}`),
+    almanac: () => get("/v1/almanac"),
+    async updateZone(id, zone, patch) {
+      await call("PATCH", `${site(id)}/zones/${zone}`, patch);
+    },
     async invite(id, invite) {
       await call("POST", `${site(id)}/members`, invite);
     },

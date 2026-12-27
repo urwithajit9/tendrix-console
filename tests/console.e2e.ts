@@ -1,6 +1,6 @@
 // The Console in a real browser against a mocked Canopy (spec 07 §7.4):
-// sign in, APP-040 overview, APP-042 history with CSV export, APP-044
-// invite, sign out.
+// sign in, APP-040 overview, APP-041 zone editor with the real Seed rules,
+// APP-042 history with CSV export, APP-044 invite, sign out.
 import { expect, test } from "@playwright/test";
 
 const session = { access_token: "a1", expires_in: 900, refresh_token: "r1", token_type: "Bearer", email_verified: true };
@@ -17,9 +17,18 @@ const site = {
   safety: { locked_out: { kind: "leak", sensor: 4 }, supply_on: false, open_valves: [], wet_sensors: [4], faulted_valves: [], at: 1 },
 };
 
-test("sign in, overview, history CSV, invite, sign out", async ({ page }) => {
+// `thirsty` is not in the Almanac wasm/ was built with: a plant that Canopy
+// offers has to work in the editor all the same.
+const almanac = [["succulent", "Succulents & cacti", 8, 20], ["thirsty", "Thirsty plant", 40, 55]].map(
+  ([key, name, moisture_low, moisture_high]) => ({
+    key, name, moisture_low, moisture_high, temp_min_c: 5, temp_max_c: 38, humidity_min: 20, humidity_max: 50,
+  }),
+);
+
+test("sign in, overview, zone preview and save, history CSV, invite, sign out", async ({ page }) => {
   const logouts: unknown[] = [];
   const invites: unknown[] = [];
+  const patches: unknown[] = [];
   await page.route("**/v1/**", async (route) => {
     const url = new URL(route.request().url());
     const auth = route.request().headers()["authorization"];
@@ -36,6 +45,11 @@ test("sign in, overview, history CSV, invite, sign out", async ({ page }) => {
       invites.push(route.request().postDataJSON());
       return route.fulfill({ status: 201 });
     }
+    if (url.pathname === "/v1/almanac") return json(almanac);
+    if (url.pathname === "/v1/sites/s1/zones/1" && route.request().method() === "PATCH") {
+      patches.push(route.request().postDataJSON());
+      return json(site.zones[0]);
+    }
     if (url.pathname === "/v1/sites/s1/readings") return json([{ at: 0, value: 31.5, min: null, max: null, count: 1 }]);
     return route.fulfill({ status: 404 });
   });
@@ -48,6 +62,20 @@ test("sign in, overview, history CSV, invite, sign out", async ({ page }) => {
   await page.getByRole("button", { name: "Main office" }).click();
   await expect(page.getByRole("status")).toContainText(/locked out: leak/i);
   await expect(page.getByRole("table", { name: "Zones" })).toContainText("18.5 %");
+
+  // One reading of 31.5 %: moist enough for a succulent (8–20 %), and dry for
+  // a plant kept at 40–55 %. Seed decides that here, not the mock.
+  await page.getByRole("button", { name: "Zones" }).click();
+  await page.getByLabel("Plant").selectOption("thirsty");
+  await page.getByLabel("Mode").selectOption("auto");
+  await page.getByLabel("Watering pulse (s)").fill("45");
+  await page.getByRole("button", { name: "Preview on the last 7 days" }).click();
+  const preview = page.getByRole("table", { name: "Preview" });
+  await expect(preview.getByRole("row", { name: "Saved settings" }).getByRole("cell")).toHaveText(["0", "0 s", "0", "0"]);
+  await expect(preview.getByRole("row", { name: "These settings" }).getByRole("cell")).toHaveText(["1", "45 s", "0", "0"]);
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status")).toContainText("Saved and sent to the hub");
+  expect(patches).toEqual([{ profile_key: "thirsty", mode: "auto", pulse_s: 45 }]);
 
   await page.getByRole("button", { name: "History" }).click();
   await page.getByRole("button", { name: "Load readings" }).click();
