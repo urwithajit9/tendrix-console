@@ -85,14 +85,16 @@ function Editor({ api, site, zone, profiles, seed, now }: EditorProps) {
     e.preventDefault();
     save.mutate();
   }
-  const seconds = (label: string, key: "pulse_s" | "soak_s" | "max_daily_s", min: number) => (
+  type Numeric = "pulse_s" | "soak_s" | "max_daily_s" | "rain_skip_mm" | "heat_boost_at_c" | "heat_boost_pct";
+  const number = (label: string, key: Numeric, min: number, max?: number, step: number | "any" = 1) => (
     <label>
       {label}{" "}
       <input
         type="number"
         required
         min={min}
-        step={1}
+        max={max}
+        step={step}
         value={Number.isNaN(draft[key]) ? "" : draft[key]}
         onChange={(e) => edit({ [key]: e.target.valueAsNumber })}
       />
@@ -124,9 +126,18 @@ function Editor({ api, site, zone, profiles, seed, now }: EditorProps) {
           <option value="auto">Auto: water within the limits</option>
         </select>
       </label>
-      {seconds("Watering pulse (s)", "pulse_s", 1)}
-      {seconds("Soak between pulses (s)", "soak_s", 0)}
-      {seconds("Most per day (s)", "max_daily_s", 1)}
+      {number("Watering pulse (s)", "pulse_s", 1)}
+      {number("Soak between pulses (s)", "soak_s", 0)}
+      {number("Most per day (s)", "max_daily_s", 1)}
+      <Windows windows={draft.windows} onChange={(windows) => edit({ windows })} />
+      <label>
+        <input type="checkbox" checked={draft.outdoor} onChange={(e) => edit({ outdoor: e.target.checked })} /> Outdoors, where
+        rain reaches it
+      </label>
+      {/* Seed ignores the forecast for an indoor zone. */}
+      {draft.outdoor && number("Do not water if this much rain is forecast (mm)", "rain_skip_mm", 0, 500, "any")}
+      {number("Water earlier on days that reach (°C)", "heat_boost_at_c", -20, 60, "any")}
+      {number("How much earlier (points of moisture)", "heat_boost_pct", 0, 30, "any")}
 
       <button
         type="button"
@@ -137,8 +148,7 @@ function Editor({ api, site, zone, profiles, seed, now }: EditorProps) {
       </button>
       <button type="submit" disabled={save.isPending}>Save</button>
       {error && <p role="alert">{problem(error)}</p>}
-      {/* Canopy sends the zone as one command; the hub must be online to get it. */}
-      {save.isSuccess && <p role="status">Saved and sent to the hub. If the hub is offline now, save again when it is back.</p>}
+      {save.isSuccess && <p role="status">Saved and sent to the hub. If the hub is offline now, it gets this when it is back.</p>}
 
       {preview.data && preview.data.readings === 0 && (
         <p>No moisture readings in the last {PREVIEW_DAYS} days, so there is nothing to preview.</p>
@@ -175,6 +185,41 @@ function Editor({ api, site, zone, profiles, seed, now }: EditorProps) {
         </>
       )}
     </form>
+  );
+}
+
+type WindowsProps = { windows: Zone["windows"]; onChange: (w: Zone["windows"]) => void };
+
+/** The hours in which watering may start. None means any hour. */
+function Windows({ windows, onChange }: WindowsProps) {
+  const hour = (w: Zone["windows"][number], i: number, key: "start_hour" | "end_hour", first: number) => (
+    <select
+      aria-label={`Window ${i + 1} ${key === "start_hour" ? "from" : "to"}`}
+      value={w[key]}
+      onChange={(e) => onChange(windows.map((old, n) => (n === i ? { ...old, [key]: Number(e.target.value) } : old)))}
+    >
+      {Array.from({ length: 24 }, (_, n) => n + first).map((h) => (
+        // A window that ends when it starts would hold no hour at all.
+        <option key={h} value={h} disabled={h === w[key === "start_hour" ? "end_hour" : "start_hour"]}>
+          {String(h).padStart(2, "0")}:00
+        </option>
+      ))}
+    </select>
+  );
+  return (
+    <fieldset>
+      <legend>Watering may start</legend>
+      {windows.length === 0 && <p>At any time.</p>}
+      {windows.map((w, i) => (
+        <p key={i}>
+          {hour(w, i, "start_hour", 0)} to {hour(w, i, "end_hour", 1)}{" "}
+          <button type="button" aria-label={`Remove window ${i + 1}`} onClick={() => onChange(windows.filter((_, n) => n !== i))}>
+            Remove
+          </button>
+        </p>
+      ))}
+      <button type="button" onClick={() => onChange([...windows, { start_hour: 5, end_hour: 9 }])}>Add a time window</button>
+    </fieldset>
   );
 }
 

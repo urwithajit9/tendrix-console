@@ -392,6 +392,34 @@ describe("APP-041 zone editor", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("Saved and sent to the hub");
   });
 
+  it("saves watering times and the weather rules", async () => {
+    const { api } = open();
+    await userEvent.click(await screen.findByRole("button", { name: "Add a time window" }));
+    await userEvent.selectOptions(screen.getByLabelText("Window 1 to"), "10:00");
+    await userEvent.click(screen.getByRole("checkbox", { name: /Outdoors/ }));
+    await set("Do not water if this much rain is forecast (mm)", "4.5");
+    await set("How much earlier (points of moisture)", "3");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(api.updateZone).toHaveBeenCalledWith("s1", 1, {
+      windows: [{ start_hour: 5, end_hour: 10 }],
+      outdoor: true,
+      rain_skip_mm: 4.5,
+      heat_boost_pct: 3,
+    });
+  });
+
+  it("removes a watering time and offers no window without an hour in it", async () => {
+    const { api } = open();
+    const add = await screen.findByRole("button", { name: "Add a time window" });
+    await userEvent.click(add);
+    await userEvent.click(add);
+    expect(within(screen.getByLabelText("Window 1 to")).getByRole("option", { name: "05:00" })).toBeDisabled();
+    await userEvent.selectOptions(screen.getByLabelText("Window 2 from"), "20:00");
+    await userEvent.click(screen.getByRole("button", { name: "Remove window 1" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(api.updateZone).toHaveBeenCalledWith("s1", 1, { windows: [{ start_hour: 20, end_hour: 9 }] });
+  });
+
   it("edits the zone that was picked, without carrying edits over", async () => {
     const { api } = open();
     await set("Name", "Not saved");

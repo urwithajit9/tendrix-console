@@ -4,7 +4,7 @@ description = "Seed for the Tendrix Console: zone validation, rule preview and G
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.90"
-license = "Proprietary"
+license = "AGPL-3.0-only"
 publish = false
 
 [lib]
@@ -12,9 +12,9 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 # Shared crates by tag only (DEC-021); never copied here.
-tendrix-seed = { git = "https://github.com/urwithajit9/tendrix", tag = "core-v0.1.0", features = ["serde"] }
-tendrix-cambium = { git = "https://github.com/urwithajit9/tendrix", tag = "core-v0.1.0" }
-tendrix-genome = { git = "https://github.com/urwithajit9/tendrix", tag = "core-v0.1.0" }
+tendrix-seed = { git = "https://github.com/urwithajit9/tendrix", tag = "core-v0.3.0", features = ["serde"] }
+tendrix-cambium = { git = "https://github.com/urwithajit9/tendrix", tag = "core-v0.3.0" }
+tendrix-genome = { git = "https://github.com/urwithajit9/tendrix", tag = "core-v0.3.0" }
 # The version tendrix-genome generates its types with.
 prost = "0.13"
 serde = { version = "1.0", features = ["derive"] }

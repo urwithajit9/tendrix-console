@@ -108,7 +108,7 @@ function Editor({ api, siteId, profile, builtin, zones }: EditorProps) {
         <button type="button" onClick={() => edit(builtin)}>Fill in the Almanac's values</button>
       )}
       {save.error && <p role="alert">{problem(save.error)}</p>}
-      {save.isSuccess && <p role="status">Saved and sent to the hub. If the hub is offline now, save again when it is back.</p>}
+      {save.isSuccess && <p role="status">Saved and sent to the hub. If the hub is offline now, it gets this when it is back.</p>}
     </form>
   );
 }
