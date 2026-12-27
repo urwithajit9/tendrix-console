@@ -425,6 +425,30 @@
         ],
         "type": "object"
       },
+      "PushPlatform": {
+        "description": "Which service delivers to a phone (CLD-005).",
+        "enum": [
+          "fcm",
+          "apns"
+        ],
+        "type": "string"
+      },
+      "PushTokenRequest": {
+        "description": "One installation of the app, as its push service names it.",
+        "properties": {
+          "platform": {
+            "$ref": "#/components/schemas/PushPlatform"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "platform",
+          "token"
+        ],
+        "type": "object"
+      },
       "ResetRequest": {
         "description": "SAF-021: a lockout clears only when a person has been to look.",
         "properties": {
@@ -898,6 +922,26 @@
         "x-tendrix-role": "—"
       }
     },
+    "/v1/push-tokens": {
+      "delete": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "DELETE /v1/push-tokens",
+        "x-tendrix-role": "any"
+      },
+      "put": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "PUT /v1/push-tokens",
+        "x-tendrix-role": "any"
+      }
+    },
     "/v1/sites": {
       "get": {
         "responses": {
@@ -1003,6 +1047,15 @@
       }
     },
     "/v1/sites/{id}/profiles": {
+      "get": {
+        "responses": {
+          "default": {
+            "description": "see spec 07 §7.4"
+          }
+        },
+        "summary": "GET /v1/sites/{id}/profiles",
+        "x-tendrix-role": "guest+"
+      },
       "post": {
         "responses": {
           "default": {

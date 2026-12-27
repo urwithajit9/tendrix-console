@@ -1,5 +1,6 @@
 // The Console in a real browser against a mocked Canopy (spec 07 §7.4):
 // sign in, APP-040 overview, APP-041 zone editor with the real Seed rules,
+// APP-043 plant profiles,
 // APP-042 history with CSV export, APP-044 invite, sign out.
 import { expect, test } from "@playwright/test";
 
@@ -25,10 +26,11 @@ const almanac = [["succulent", "Succulents & cacti", 8, 20], ["thirsty", "Thirst
   }),
 );
 
-test("sign in, overview, zone preview and save, history CSV, invite, sign out", async ({ page }) => {
+test("sign in, overview, zone preview and save, plant profile, history CSV, invite, sign out", async ({ page }) => {
   const logouts: unknown[] = [];
   const invites: unknown[] = [];
   const patches: unknown[] = [];
+  const profiles: unknown[] = [];
   await page.route("**/v1/**", async (route) => {
     const url = new URL(route.request().url());
     const auth = route.request().headers()["authorization"];
@@ -46,6 +48,11 @@ test("sign in, overview, zone preview and save, history CSV, invite, sign out", 
       return route.fulfill({ status: 201 });
     }
     if (url.pathname === "/v1/almanac") return json(almanac);
+    if (url.pathname === "/v1/sites/s1/profiles") {
+      if (route.request().method() === "GET") return json(almanac);
+      profiles.push(route.request().postDataJSON());
+      return route.fulfill({ status: 201 });
+    }
     if (url.pathname === "/v1/sites/s1/zones/1" && route.request().method() === "PATCH") {
       patches.push(route.request().postDataJSON());
       return json(site.zones[0]);
@@ -76,6 +83,12 @@ test("sign in, overview, zone preview and save, history CSV, invite, sign out", 
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("status")).toContainText("Saved and sent to the hub");
   expect(patches).toEqual([{ profile_key: "thirsty", mode: "auto", pulse_s: 45 }]);
+
+  await page.getByRole("button", { name: "Plants" }).click();
+  await page.getByLabel("Highest soil moisture (%)").fill("24.5");
+  await page.getByRole("button", { name: "Save for this site" }).click();
+  await expect(page.getByRole("status")).toContainText("Saved and sent to the hub");
+  expect(profiles).toEqual([{ ...almanac[0], moisture_high: 24.5 }]);
 
   await page.getByRole("button", { name: "History" }).click();
   await page.getByRole("button", { name: "Load readings" }).click();

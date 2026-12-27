@@ -9,6 +9,7 @@ import type { Site } from "./api/types";
 import { History } from "./pages/History";
 import { Login } from "./pages/Login";
 import { Members } from "./pages/Members";
+import { Profiles } from "./pages/Profiles";
 import { SiteOverview } from "./pages/SiteOverview";
 import { Sites } from "./pages/Sites";
 import { Zones } from "./pages/Zones";
@@ -24,6 +25,8 @@ function fakeApi(over: Partial<Api> = {}): Api {
     readings: vi.fn(async () => []),
     events: vi.fn(async () => []),
     almanac: vi.fn(async () => []),
+    profiles: vi.fn(async () => []),
+    saveProfile: vi.fn(async () => {}),
     updateZone: vi.fn(async () => {}),
     invite: vi.fn(async () => {}),
     members: vi.fn(async () => []),
@@ -354,7 +357,7 @@ describe("APP-041 zone editor", () => {
   const profile = (key: string, name: string) => ({
     key, name, moisture_low: 8, moisture_high: 20, temp_min_c: 5, temp_max_c: 38, humidity_min: 20, humidity_max: 50,
   });
-  const almanac = vi.fn(async () => [profile("succulent", "Succulents & cacti"), profile("basil", "Basil")]);
+  const profiles = vi.fn(async () => [profile("succulent", "Succulents & cacti"), profile("basil", "Basil")]);
   const reading = (at: number, value: number) => ({ at, value, min: null, max: null, count: 1 });
   const water = (at: number, duration_s: number): Step => ({
     at, decision: { Water: { duration_s, pct: 7, emergency: false } },
@@ -369,7 +372,7 @@ describe("APP-041 zone editor", () => {
     };
   }
   function open(over: Partial<Api> = {}, seed = fakeSeed()) {
-    const api = fakeApi({ almanac, ...over });
+    const api = fakeApi({ profiles, ...over });
     wrap(<Zones api={api} siteId="s1" loadSeed={async () => seed} now={() => NOW} />);
     return { api, seed };
   }
@@ -385,7 +388,7 @@ describe("APP-041 zone editor", () => {
     await userEvent.selectOptions(screen.getByLabelText("Plant"), "basil");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(api.updateZone).toHaveBeenCalledWith("s1", 1, { pulse_s: 45, profile_key: "basil" });
-    expect(seed.validate).toHaveBeenCalledWith(expect.objectContaining({ id: 1, pulse_s: 45, profile_key: "basil", soak_s: 600 }), await almanac());
+    expect(seed.validate).toHaveBeenCalledWith(expect.objectContaining({ id: 1, pulse_s: 45, profile_key: "basil", soak_s: 600 }), await profiles());
     expect(await screen.findByRole("status")).toHaveTextContent("Saved and sent to the hub");
   });
 
@@ -462,5 +465,76 @@ describe("APP-041 zone editor", () => {
     expect(summarise([ask(1), ask(2), hold(3), ask(4), water(5, 30), water(6, 20)])).toMatchObject({
       asks: 2, notices: 0, total_s: 50,
     });
+  });
+});
+
+describe("APP-043 plant profile editor", () => {
+  const succulent = {
+    key: "succulent", name: "Succulents", moisture_low: 8, moisture_high: 20,
+    temp_min_c: 5, temp_max_c: 38, humidity_min: 20, humidity_max: 50,
+  };
+  const basil = { ...succulent, key: "basil", name: "Basil", moisture_low: 30, moisture_high: 45 };
+  function open(over: Partial<Api> = {}) {
+    const api = fakeApi({
+      almanac: vi.fn(async () => [basil, succulent]),
+      profiles: vi.fn(async () => [basil, succulent]),
+      ...over,
+    });
+    wrap(<Profiles api={api} siteId="s1" />);
+    return api;
+  }
+  async function set(label: string, value: string) {
+    const input = await screen.findByLabelText(label);
+    await userEvent.clear(input);
+    await userEvent.type(input, value);
+  }
+
+  it("opens on a plant that grows here and names the zones a change affects", async () => {
+    open();
+    expect(await screen.findByLabelText("Name")).toHaveValue("Succulents");
+    expect(screen.getByText(/these zones are watered: Dry\./)).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("Plant"), "basil");
+    expect(screen.getByLabelText("Lowest soil moisture (%)")).toHaveValue(30);
+    expect(screen.getByText("No zone here grows this plant.")).toBeInTheDocument();
+  });
+
+  it("saves the whole profile under the same key", async () => {
+    const api = open();
+    await set("Lowest soil moisture (%)", "10.5");
+    await userEvent.click(screen.getByRole("button", { name: "Save for this site" }));
+    expect(api.saveProfile).toHaveBeenCalledWith("s1", { ...succulent, moisture_low: 10.5 });
+    expect(await screen.findByRole("status")).toHaveTextContent("Saved and sent to the hub");
+  });
+
+  it("does not send a range that is upside down, empty or impossible", async () => {
+    const api = open();
+    await set("Lowest soil moisture (%)", "20");
+    expect(screen.getByRole("alert")).toHaveTextContent("lowest soil moisture (%) has to be below");
+    expect(screen.getByRole("button", { name: "Save for this site" })).toBeDisabled();
+    await userEvent.clear(screen.getByLabelText("Lowest soil moisture (%)"));
+    await userEvent.click(screen.getByRole("button", { name: "Save for this site" }));
+    await set("Lowest soil moisture (%)", "8");
+    await set("Highest soil moisture (%)", "101");
+    await userEvent.click(screen.getByRole("button", { name: "Save for this site" }));
+    expect(api.saveProfile).not.toHaveBeenCalled();
+  });
+
+  it("marks a changed plant and goes back to the Almanac's values", async () => {
+    const api = open({ profiles: vi.fn(async () => [basil, { ...succulent, moisture_low: 12 }]) });
+    expect(await screen.findByRole("option", { name: "Succulents (changed for this site)" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Basil" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Fill in the Almanac's values" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save for this site" }));
+    expect(api.saveProfile).toHaveBeenCalledWith("s1", succulent);
+  });
+
+  it("explains a refusal from a non-owner", async () => {
+    open({
+      saveProfile: vi.fn(async () => {
+        throw new ApiError(403, "Forbidden");
+      }),
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Save for this site" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Only the site's owner can change plants");
   });
 });

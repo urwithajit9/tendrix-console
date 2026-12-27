@@ -414,6 +414,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/push-tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT /v1/push-tokens */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description see spec 07 §7.4 */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /** DELETE /v1/push-tokens */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description see spec 07 §7.4 */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sites": {
         parameters: {
             query?: never;
@@ -713,7 +765,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** GET /v1/sites/{id}/profiles */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description see spec 07 §7.4 */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         put?: never;
         /** POST /v1/sites/{id}/profiles */
         post: {
@@ -1165,6 +1235,16 @@ export interface components {
             temp_max_c: number;
             /** Format: float */
             temp_min_c: number;
+        };
+        /**
+         * @description Which service delivers to a phone (CLD-005).
+         * @enum {string}
+         */
+        PushPlatform: "fcm" | "apns";
+        /** @description One installation of the app, as its push service names it. */
+        PushTokenRequest: {
+            platform: components["schemas"]["PushPlatform"];
+            token: string;
         };
         /** @description SAF-021: a lockout clears only when a person has been to look. */
         ResetRequest: {
