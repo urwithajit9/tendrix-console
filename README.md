@@ -41,3 +41,7 @@ React + TypeScript (Vite), TanStack Query, ECharts (or similar), `wasm-bindgen`.
 ## Shared code
 
 `wasm/` depends on `tendrix-seed` from the main repository by tag (`core-vX.Y.Z`). TypeScript API types are generated from Canopy's OpenAPI; Genome types from `genome/` at the same tag.
+
+## License
+
+GNU Affero General Public License 3.0 only, see [LICENSE](LICENSE).
